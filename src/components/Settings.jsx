@@ -22,7 +22,38 @@ function errorHint(code) {
   if (/unauthorized-domain/.test(code)) return 'This address isn’t an authorized domain for Google sign-in. Add it in Firebase → Authentication → Settings → Authorized domains (sign-in only works on localhost and your GitHub Pages address).'
   if (/popup-blocked/.test(code)) return 'The sign-in pop-up was blocked. Allow pop-ups for this site and try again.'
   if (/unavailable|network/.test(code)) return 'Can’t reach Firebase right now (offline?). Changes are saved here and will sync later.'
+  if (/missing-fields/.test(code)) return 'Enter both an email and a password.'
+  if (/invalid-credential|wrong-password|user-not-found/.test(code)) return 'Wrong email or password. (No account yet? Use “Create account”.)'
+  if (/email-already-in-use/.test(code)) return 'That email already has an account: use “Sign in” instead. If it was created with Google, sign in with Google, then use “Add email sign-in” below.'
+  if (/credential-already-in-use/.test(code)) return 'That email is already a separate account, so it can’t be added to this one.'
+  if (/weak-password/.test(code)) return 'Choose a password with at least 6 characters.'
+  if (/invalid-email/.test(code)) return 'That doesn’t look like a valid email address.'
+  if (/operation-not-allowed/.test(code)) return 'Email/password sign-in isn’t switched on yet: Firebase console → Authentication → Sign-in method → Email/Password → Enable.'
+  if (/too-many-requests/.test(code)) return 'Too many attempts. Wait a few minutes and try again.'
+  if (/requires-recent-login/.test(code)) return 'For security, sign out and back in, then try again.'
   return code
+}
+
+// Email + password form. In `link` mode it adds an email login to the account you're already signed in to.
+function EmailForm({ emailAuth, link = false, defaultEmail = '' }) {
+  const [email, setEmail] = useState(defaultEmail)
+  const [pw, setPw] = useState('')
+  return (
+    <form className="email-form" onSubmit={e => { e.preventDefault(); link ? emailAuth.link(email, pw) : emailAuth.signIn(email, pw) }}>
+      <input type="email" autoComplete="email" placeholder="email" value={email} onChange={e => setEmail(e.target.value)} />
+      <input type="password" autoComplete={link ? 'new-password' : 'current-password'} placeholder={link ? 'choose a password (6+ characters)' : 'password'}
+        value={pw} onChange={e => setPw(e.target.value)} />
+      <div className="btn-row">
+        {link ? <button type="submit" className="on">Add email sign-in</button> : (
+          <>
+            <button type="submit" className="on">Sign in</button>
+            <button type="button" onClick={() => emailAuth.signUp(email, pw)}>Create account</button>
+            <button type="button" onClick={() => emailAuth.reset(email)}>Forgot password?</button>
+          </>
+        )}
+      </div>
+    </form>
+  )
 }
 
 function NumField({ value, onCommit, label }) {
@@ -56,7 +87,7 @@ function StylePreview({ style }) {
   )
 }
 
-export default function Settings({ cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
+export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
   const fileRef = useRef()
   const [pane, setPane] = useState('general')
   const entries = [...log].reverse()
@@ -256,7 +287,9 @@ export default function Settings({ cloud, onSignIn, onSignOut, onResync, log, on
         {!cloud.user ? (
           <>
             <div className="btn-row"><button className="on" onClick={onSignIn}>Sign in with Google</button></div>
-            <small>Signs in so your days, categories, fields and notes are saved to your account and shared between your devices. Everything also stays on this device, so it works offline.</small>
+            <div className="or-line"><span>or with email</span></div>
+            <EmailForm emailAuth={emailAuth} />
+            <small>Signs in so your days, categories, fields and notes are saved to your account and shared between your devices. Everything also stays on this device, so it works offline. Google and email are separate logins: use the same one on every device (or add an email login to your Google account once you’re signed in).</small>
           </>
         ) : (
           <>
@@ -266,8 +299,16 @@ export default function Settings({ cloud, onSignIn, onSignOut, onResync, log, on
               <button onClick={onSignOut}>Sign out</button>
             </div>
             <small>Signing out keeps the data on this device; it just stops syncing.</small>
+            {cloud.user.providers?.includes('google.com') && !cloud.user.providers.includes('password') && (
+              <details className="link-email">
+                <summary>Add email sign-in to this account</summary>
+                <small>Lets you also sign in with an email and password, and it stays the same account with the same data.</small>
+                <EmailForm emailAuth={emailAuth} link defaultEmail={cloud.user.email || ''} />
+              </details>
+            )}
           </>
         )}
+        {cloud.notice && <div className="sync-note">✓ {cloud.notice}</div>}
         {cloud.error && <div className="sync-err">⚠ {errorHint(cloud.error)}</div>}
       </section>
 

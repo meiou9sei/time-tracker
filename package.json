@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "gh-pages -d dist",
-    "ship": "vite build && gh-pages -d dist"
+    "ship": "vite build && gh-pages -d dist",
+    "lockfix": "node scripts/fix-lockfile.mjs",
+    "pack": "node scripts/pack.mjs",
+    "release": "sh scripts/release.sh"
   },
   "dependencies": {
     "firebase": "^12.19.0",

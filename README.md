@@ -44,6 +44,24 @@ npm run ship     # build + publish dist/ to the gh-pages branch  → https://mei
 
 Later updates: `npm run ship` (and `git push` if you want the source on GitHub too).
 
+## Before you commit or copy the project
+
+`package-lock.json` records the download address of every package. On a work machine that can be a private mirror
+(e.g. `npm.apple.com`), which other machines can't reach (`EALLOWREMOTE`). After any `npm install` on such a machine, run
+
+```bash
+npm run lockfix     # rewrites the links to the public registry (same files, same hashes)
+```
+
+## Moving changes between Macs (work Mac can't reach GitHub)
+
+1. Work Mac: `npm run pack` → creates `../time-tracker.zip` (lockfile fixed; no node_modules/dist/.git).
+2. Send the zip to the personal Mac.
+3. Personal Mac: `unzip -o time-tracker.zip -d ~/Code && cd ~/Code/camerons-hw-time-tracker && npm run release -- "what changed"`
+   (installs packages, commits, pushes, and publishes with `npm run ship`).
+
+Files deleted on the work Mac aren't removed by `unzip -o`; delete them by hand on the personal Mac.
+
 ## Notes for working on this code
 
 - All cell edits go through `applyCells` in `App.jsx` (undo history, edit log, cloud queue all hang off it).

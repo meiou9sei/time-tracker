@@ -29,7 +29,7 @@ export default function App() {
   const metaU = useRef(loadMetaU())            // when each synced section was last edited on this device
   const metaVals = useRef({})                  // latest genres / fields / reflections / notes (refreshed every render)
   const touchMeta = s => { metaU.current = { ...metaU.current, [s]: Date.now() }; saveMetaU(metaU.current); syncRef.current?.queueMeta(s) }
-  const [cloud, setCloud] = useState({ user: null, status: 'off', error: '' })
+  const [cloud, setCloud] = useState({ user: null, status: 'off', error: '', notice: '' })
 
   const [genres, setGenresState] = useState(() => sortGenres(loadGenres()))
   const [days, setDays] = useState(loadAllDays)
@@ -215,7 +215,7 @@ export default function App() {
         applyRemoteMeta: x => h().applyRemoteMeta(x),
       })
       unwatch = m.watchAuth(u => {
-        setCloud(c => ({ ...c, user: u ? { email: u.email, name: u.displayName } : null }))
+        setCloud(c => ({ ...c, user: u ? { email: u.email, name: u.displayName, providers: u.providerData.map(p => p.providerId) } : null, error: u ? '' : c.error, notice: '' }))
         if (u) syncRef.current.start(u.uid); else syncRef.current.stop()
       })
     }).catch(e => setCloud(c => ({ ...c, error: 'Cloud sync could not load: ' + (e.message || e) })))
@@ -227,6 +227,20 @@ export default function App() {
     fbRef.current.signInGoogle().catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') setCloud(c => ({ ...c, error: e.code || e.message })) })
   }
   const signOutCloud = () => fbRef.current?.signOutUser()
+  // email + password sign-in (needs Email/Password turned on in the Firebase console)
+  const authCall = (needs, fn) => {
+    setCloud(c => ({ ...c, error: '', notice: '' }))
+    if (!fbRef.current) { setCloud(c => ({ ...c, error: 'Cloud sync is still loading — try again in a moment.' })); return }
+    if (needs.some(v => !v)) { setCloud(c => ({ ...c, error: 'missing-fields' })); return }
+    return Promise.resolve(fn(fbRef.current)).catch(e => setCloud(c => ({ ...c, error: e.code || e.message })))
+  }
+  const emailAuth = {
+    signIn: (email, pw) => authCall([email, pw], m => m.signInEmail(email.trim(), pw)),
+    signUp: (email, pw) => authCall([email, pw], m => m.signUpEmail(email.trim(), pw)),
+    reset: email => authCall([email], m => m.resetPassword(email.trim()).then(() => setCloud(c => ({ ...c, notice: `Password reset email sent to ${email.trim()} — check your inbox (and spam).` })))),
+    link: (email, pw) => authCall([email, pw], m => m.linkEmail(email.trim(), pw).then(() =>
+      setCloud(c => ({ ...c, user: { ...c.user, providers: m.providerIds() }, notice: 'Done: you can now sign in with this email and password too, and it’s the same account and data.' })))),
+  }
 
   const shared = { reflections, startDate, genres, lookup, days, fields, setSlots, setField, applyCells, undo, redo }
   return (
@@ -251,7 +265,7 @@ export default function App() {
         {tab === 'stats' && <Stats reflections={reflections} setReflection={setReflection} startDate={startDate} genres={genres} lookup={lookup} days={days} viewYear={viewYear} fields={fields} />}
         {tab === 'notes' && <Notes notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={fields} onOpen={openInGrid} />}
         {tab === 'trends' && <Trends startDate={startDate} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'settings' && <Settings cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
+        {tab === 'settings' && <Settings emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
       </main>
     </div>
   )
