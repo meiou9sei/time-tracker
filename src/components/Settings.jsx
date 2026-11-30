@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from 'react'
+import { nextGenreId, nextSubId, pickNewColor, renumberGenre, renumberSub, shade, sortGenres } from '../utils/categories.js'
+import { exportJSON, importJSON } from '../utils/storage.js'
+import { toCSV, fromCSV } from '../utils/csv.js'
+import { DAY_STYLES, dayColors } from '../utils/dayStyle.js'
+import { toISO } from '../utils/time.js'
+import { FIELD_TYPES, newFieldId } from '../utils/cells.js'
+import { SHORTCUTS } from '../utils/shortcuts.js'
+import { describe } from '../utils/history.js'
+
+function download(name, text, type) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+// Number box that commits on blur/Enter, so half-typed numbers never collide with others.
+function errorHint(code) {
+  if (/permission-denied/.test(code)) return 'Permission denied: the Firestore rule for timetracker/{uid} isn’t published (or doesn’t match) in the Firebase console.'
+  if (/unauthorized-domain/.test(code)) return 'This address isn’t an authorized domain for Google sign-in. Add it in Firebase → Authentication → Settings → Authorized domains (sign-in only works on localhost and your GitHub Pages address).'
+  if (/popup-blocked/.test(code)) return 'The sign-in pop-up was blocked. Allow pop-ups for this site and try again.'
+  if (/unavailable|network/.test(code)) return 'Can’t reach Firebase right now (offline?). Changes are saved here and will sync later.'
+  return code
+}
+
+function NumField({ value, onCommit, label }) {
+  const [v, setV] = useState(value)
+  useEffect(() => setV(value), [value])
+  return (
+    <input className="num-in" inputMode="numeric" aria-label={label} value={v}
+      onChange={e => setV(e.target.value)}
+      onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+      onBlur={() => { if (v.trim() !== value) onCommit(v.trim()); setV(value) }} />
+  )
+}
+
+// Mini month calendar: each day's top = date-column colour, thin bottom bar = day-column colour.
+function StylePreview({ style }) {
+  const n = new Date()
+  const y = n.getFullYear(), m = n.getMonth()
+  const dim = new Date(y, m + 1, 0).getDate()
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7        // Monday-first
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: dim }, (_, i) => i + 1)]
+  return (
+    <div className="mini-cal">
+      {cells.map((d, i) => {
+        if (!d) return <span key={i} />
+        const c = dayColors(toISO(new Date(y, m, d)), style)
+        return <span key={i} className="mc-day" style={{ backgroundImage: c.date ? `linear-gradient(${c.date},${c.date})` : undefined }}>
+          {d}<b style={{ background: c.day || 'transparent' }} />
+        </span>
+      })}
+    </div>
+  )
+}
+
+export default function Settings({ cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
+  const fileRef = useRef()
+  const [pane, setPane] = useState('general')
+  const entries = [...log].reverse()
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const up = () => setOnline(true), down = () => setOnline(false)
+    window.addEventListener('online', up); window.addEventListener('offline', down)
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
+  }, [])
+  const syncText = !online ? 'offline: changes are saved here and will sync when you’re back online'
+    : cloud.status === 'syncing' ? 'syncing…' : cloud.status === 'synced' ? '✓ up to date' : cloud.status === 'error' ? 'problem' : cloud.status
+  const thisYear = new Date().getFullYear()
+  const dataYears = Object.keys(days).map(d => +d.slice(0, 4))
+  const years = []
+  for (let y = Math.min(thisYear - 1, ...dataYears); y <= thisYear + 1; y++) years.push(y)
+
+  const upd = (gid, patch) => setGenres(genres.map(g => (g.id === gid ? { ...g, ...patch } : g)))
+  const updSub = (gid, sid, name) =>
+    setGenres(genres.map(g => (g.id === gid ? { ...g, subs: g.subs.map(s => (s.id === sid ? { ...s, name } : s)) } : g)))
+  const addSub = g => upd(g.id, { subs: [...g.subs, { id: nextSubId(g), name: 'new category' }] })
+  const delSub = (g, sid) => {
+    const used = Object.values(days).some(d => d.slots.includes(sid))
+    if (used && !confirm(`${sid} is used in logged days. Delete anyway? (those slots keep the id but lose their colour)`)) return
+    upd(g.id, { subs: g.subs.filter(s => s.id !== sid) })
+  }
+  const addGenre = () => {
+    const id = nextGenreId(genres)
+    setGenres(sortGenres([...genres, { id, name: 'New genre', color: pickNewColor(genres), subs: [{ id: id + '.1', name: 'new category' }] }]))
+  }
+  const delGenre = g => { if (confirm(`Delete genre ${g.id} and all its categories?`)) setGenres(genres.filter(x => x.id !== g.id)) }
+
+  const renum = (r, what) => {
+    if (r.noop) return
+    if (r.error) { alert(r.error); return }
+    if (r.swap && !confirm(`${what} is taken by “${r.swap}”. Swap the two numbers?`)) return
+    onRenumber(r.genres, r.map)
+  }
+
+  const moveField = (i, d) => { const a = [...fields]; [a[i], a[i + d]] = [a[i + d], a[i]]; setFields(a) }
+  const delField = f => {
+    const used = Object.values(days).some(d => (d[f.id] ?? '') !== '')
+    if (confirm(`Delete the “${f.name}” column?${used ? ' Its logged values stay in your backups but disappear from the app.' : ''}`)) setFields(fields.filter(x => x.id !== f.id))
+  }
+
+  const onFile = async e => {
+    const f = e.target.files[0]
+    if (!f) return
+    const text = await f.text()
+    try {
+      if (f.name.endsWith('.json')) { const o = importJSON(text); if (confirm('Replace ALL data with this backup?')) replaceAll(o.genres, o.days, o.notes, o.fields, o.reflections) }
+      else {
+        let res = fromCSV(text, fields)
+        if (res.unmatched.length && confirm(`These columns aren’t fields yet: ${res.unmatched.map(u => `${u.name} (${u.type})`).join(', ')}.\n\nAdd them as new fields?`)) {
+          const f2 = [...fields, ...res.unmatched.map(u => ({ id: newFieldId(), name: u.name, type: u.type }))]
+          setFields(f2)
+          res = fromCSV(text, f2)
+        }
+        importDays(res.days)
+        alert(`Imported ${Object.keys(res.days).length} days`)
+      }
+    } catch (err) { alert('Import failed: ' + err.message) }
+    e.target.value = ''
+  }
+
+  return (
+    <div className="settings">
+      <div className="seg subtabs">
+        {[['general', 'General'], ['fields', 'Day fields'], ['categories', 'Categories'], ['shortcuts', 'Shortcuts'], ['data', 'Data & history']].map(([k, l]) => (
+          <button key={k} className={pane === k ? 'on' : ''} onClick={() => setPane(k)}>{l}</button>
+        ))}
+      </div>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Appearance</h2>
+        <div className="btn-row">
+          {[['dark', '🌙 Dark'], ['light', '☀ Light'], ['system', '🖥 System']].map(([k, label]) => (
+            <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}>{label}</button>
+          ))}
+        </div>
+        <small>“System” follows your device’s light/dark setting.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Keyboard for category entry</h2>
+        <div className="btn-row">
+          <button className={catKb === 'number' ? 'on' : ''} onClick={() => setCatKb('number')}>123 Number keypad</button>
+          <button className={catKb === 'text' ? 'on' : ''} onClick={() => setCatKb('text')}>ABC Full keyboard</button>
+        </div>
+        <small>What pops up on a phone when you type a category in the Grid. Number keypad is fastest for ids like 8.1; use the full keyboard to search by name. You can also flip it from the 123/ABC button in the category box.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Year</h2>
+        <select value={yearSetting} onChange={e => setYearSetting(e.target.value)}>
+          <option value="auto">Auto (current year)</option>
+          {years.map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
+        <div><small>Which year the Grid, Year view, Stats and Trends open on. A past year opens on its last logged day.</small></div>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Start date</h2>
+        <div className="btn-row">
+          <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ width: 'auto' }} aria-label="start date" />
+          {startDate && <button onClick={() => setStartDate('')}>Clear</button>}
+        </div>
+        <small>The first day you’re tracking. Earlier days are dimmed in the Grid and Year view, Backfill won’t ask you to fill them, and “not logged yet” in Stats only counts from here. You can still edit earlier days.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Date &amp; day colours</h2>
+        <div className="style-grid">
+          {DAY_STYLES.map(([k, label]) => (
+            <button key={k} className={'style-card' + (dayStyle === k ? ' on' : '')} onClick={() => setDayStyle(k)}>
+              <StylePreview style={k} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+        <small>Top of each day = the Date column colour; the thin bar under it = the Day column colour.</small>
+      </section>
+
+      <section hidden={pane !== 'data'}>
+        <h2>Data</h2>
+        <div className="btn-row">
+          <button onClick={() => download('time-tracker.csv', toCSV(days, fields), 'text/csv')}>Export CSV</button>
+          <button onClick={() => download('time-tracker-backup.json', exportJSON(genres, days, notes, fields, reflections), 'application/json')}>Backup JSON</button>
+          <button onClick={() => fileRef.current.click()}>Import CSV / JSON</button>
+          <input ref={fileRef} type="file" accept=".csv,.json" hidden onChange={onFile} />
+        </div>
+        <small>{Object.keys(days).length} days stored locally. CSV matches your sheet: Date, Day, 0:00…23:30, Happiness, Weight, Calories, Subs, Notes.</small>
+      </section>
+
+      <section hidden={pane !== 'fields'}>
+        <h2>Day fields</h2>
+        <small>The columns after the time slots. Number fields get a chart in Trends; Yes/No cells turn green or red.</small>
+        {fields.map((f, i) => (
+          <div key={f.id} className="field-edit">
+            <input value={f.name} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, name: e.target.value } : x)))} aria-label="field name" />
+            <select value={f.type} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, type: e.target.value } : x)))} aria-label="field type">
+              {FIELD_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <button disabled={i === 0} onClick={() => moveField(i, -1)} aria-label="move up">↑</button>
+            <button disabled={i === fields.length - 1} onClick={() => moveField(i, 1)} aria-label="move down">↓</button>
+            <button onClick={() => delField(f)} aria-label="delete field">🗑</button>
+          </div>
+        ))}
+        <button className="add" onClick={() => setFields([...fields, { id: newFieldId(), name: 'New field', type: 'number' }])}>+ add field</button>
+      </section>
+
+      <section hidden={pane !== 'categories'}>
+        <h2>Genres &amp; categories</h2>
+        <small>Edit a number and press Enter. Everything re-sorts by number, and your logged days are updated to match. Using a number that’s taken swaps the two.</small>
+        {genres.map(g => (
+          <div key={g.id} className="genre-card">
+            <div className="genre-head">
+              <input type="color" value={g.color} onChange={e => upd(g.id, { color: e.target.value })} aria-label="genre colour" />
+              <NumField label={`genre ${g.id} number`} value={g.id} onCommit={v => renum(renumberGenre(genres, g.id, v), `Genre ${v}`)} />
+              <input className="name" value={g.name} onChange={e => upd(g.id, { name: e.target.value })} />
+              <button onClick={() => delGenre(g)}>🗑</button>
+            </div>
+            {g.subs.map((s, i) => (
+              <div key={s.id} className="sub-row">
+                <span className="swatch" style={{ background: shade(g.color, i, g.subs.length) }} />
+                <span className="sub-id">{g.id}.<NumField label={`category ${s.id} number`} value={s.id.slice(g.id.length + 1)}
+                  onCommit={v => renum(renumberSub(genres, g.id, s.id, v), `${g.id}.${v}`)} /></span>
+                <input value={s.name} onChange={e => updSub(g.id, s.id, e.target.value)} />
+                <button onClick={() => delSub(g, s.id)}>✕</button>
+              </div>
+            ))}
+            <button className="add" onClick={() => addSub(g)}>+ category</button>
+          </div>
+        ))}
+        <button className="add" onClick={addGenre}>+ new genre</button>
+      </section>
+
+      <section hidden={pane !== 'shortcuts'}>
+        <div>
+          <h2>Shortcuts</h2>
+          <small>“Ctrl” is ⌘ on a Mac. These all work in the Grid.</small>
+          {SHORTCUTS.map(g => (
+            <div key={g.group} className="sc-group">
+              <h3>{g.group}</h3>
+              {g.items.map(([keys, what]) => (
+                <div key={keys} className="sc-row">
+                  <span className="sc-keys">{keys.split(' · ').map((k, i) => <span key={i}>{i > 0 && <em> · </em>}<kbd>{k}</kbd></span>)}</span>
+                  <span className="sc-what">{what}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section hidden={pane !== 'data'}>
+        <h2>Cloud sync</h2>
+        {!cloud.user ? (
+          <>
+            <div className="btn-row"><button className="on" onClick={onSignIn}>Sign in with Google</button></div>
+            <small>Signs in so your days, categories, fields and notes are saved to your account and shared between your devices. Everything also stays on this device, so it works offline.</small>
+          </>
+        ) : (
+          <>
+            <div>Signed in as <b>{cloud.user.email}</b> · <span className={'sync-state ' + cloud.status}>{syncText}</span></div>
+            <div className="btn-row">
+              <button onClick={onResync}>Sync now</button>
+              <button onClick={onSignOut}>Sign out</button>
+            </div>
+            <small>Signing out keeps the data on this device; it just stops syncing.</small>
+          </>
+        )}
+        {cloud.error && <div className="sync-err">⚠ {errorHint(cloud.error)}</div>}
+      </section>
+
+      <section hidden={pane !== 'data'}>
+        <h2>Edit history</h2>
+        <small>Every batch of edits is saved here (up to 150 batches or 30 days), so Undo still works after a refresh. <b>Restore</b> puts that batch’s cells back to how they were before it; other cells are left alone, and you can undo the restore.</small>
+        {entries.length === 0 && <div className="dim hist-empty">No edits yet.</div>}
+        <div className="hist-list">
+          {entries.slice(0, 60).map(e => {
+            const d = describe(e, fields)
+            return (
+              <div key={e.id} className={'hist-row' + (e.undone ? ' undone' : '')}>
+                <span className="hist-when">{d.when}</span>
+                <span className="hist-what"><b>{d.dateText}</b> · {d.revert ? 'restored: ' : ''}{d.what}{e.undone && <em> (undone)</em>}</span>
+                <button onClick={() => onRevert(e.id)} disabled={!!e.undone}>Restore</button>
+              </div>
+            )
+          })}
+        </div>
+        {entries.length > 60 && <small>Showing the newest 60 of {entries.length}.</small>}
+        {entries.length > 0 && <button className="add" onClick={() => confirm('Clear the edit history? Your data is not affected.') && onClearLog()}>Clear history</button>}
+      </section>
+    </div>
+  )
+}

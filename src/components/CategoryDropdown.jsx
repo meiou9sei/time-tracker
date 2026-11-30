@@ -1,0 +1,75 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+// Searchable category list. Type to filter (by id like "8.1" or by name), ↑/↓ to move,
+// Enter/Tab to pick, Esc to close. On narrow screens CSS turns it into a bottom sheet.
+export default function CategoryDropdown({ genres, lookup, initialQuery = '', anchor, onPick, onClose, numeric = false, onToggleKeyboard }) {
+  const [q, setQ] = useState(initialQuery)
+  const [hi, setHi] = useState(0)
+  const inputRef = useRef()
+  const listRef = useRef()
+
+  const items = useMemo(() => {
+    const all = genres.flatMap(g => g.subs.map(s => lookup[s.id])).filter(Boolean)
+    const s = q.trim().toLowerCase()
+    if (!s) return [{ id: '', name: '(clear cell)', color: '#2a2a32', fg: '#aaa' }, ...all]
+    const score = c => {
+      const id = c.id.toLowerCase(), n = c.name.toLowerCase()
+      if (id === s) return 0
+      if (id.startsWith(s)) return 1
+      if (n.startsWith(s)) return 2
+      if (n.includes(s)) return 3
+      if (id.includes(s)) return 4
+      return -1
+    }
+    return all.map((c, i) => [score(c), i, c]).filter(x => x[0] >= 0)
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2])
+  }, [q, genres, lookup])
+
+  useEffect(() => {
+    const el = inputRef.current
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [])
+  useEffect(() => { setHi(0) }, [q])
+  useEffect(() => { listRef.current?.children[hi]?.scrollIntoView({ block: 'nearest' }) }, [hi])
+
+  const onKeyDown = e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(items.length - 1, h + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (items[hi]) onPick(items[hi].id) }
+    else if (e.key === 'Escape') { e.preventDefault(); onClose() }
+  }
+
+  const below = anchor.bottom + 300 < window.innerHeight
+  const style = {
+    left: Math.max(4, Math.min(anchor.left, window.innerWidth - 276)),
+    ...(below ? { top: anchor.bottom + 2 } : { bottom: window.innerHeight - anchor.top + 2 }),
+  }
+
+  return (
+    <div className="dd-back" onPointerDown={onClose}>
+      <div className="dd" style={style} onPointerDown={e => e.stopPropagation()}>
+        <div className="dd-top">
+          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown}
+            inputMode={numeric ? 'decimal' : 'text'} placeholder={numeric ? 'type 8.1…' : 'type 8.1, or a name…'} autoComplete="off" spellCheck={false} />
+          {onToggleKeyboard && (
+            <button className="dd-kb" onMouseDown={e => e.preventDefault()} title="Switch between number keypad and full keyboard"
+              onClick={() => { onToggleKeyboard(); setTimeout(() => { inputRef.current?.blur(); inputRef.current?.focus() }, 0) }}>
+              {numeric ? 'ABC' : '123'}
+            </button>
+          )}
+        </div>
+        <div className="dd-list" ref={listRef}>
+          {items.length === 0 && <div className="dd-empty">no match</div>}
+          {items.map((c, i) => (
+            <div key={c.id || 'clear'} className={'dd-item' + (i === hi ? ' hi' : '')}
+              onMouseDown={e => e.preventDefault()} onClick={() => onPick(c.id)} onMouseEnter={() => setHi(i)}>
+              <span className="dd-sw" style={{ background: c.color }} />
+              <b>{c.id}</b> {c.name}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

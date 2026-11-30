@@ -1,0 +1,55 @@
+// Every keybinding / gesture in the app, shown in Setup. Keep in sync with Grid.jsx.
+// "Ctrl" means ⌘ on a Mac.
+export const SHORTCUTS = [
+  { group: 'Moving around (Grid)', items: [
+    ['← ↑ ↓ →', 'Move the selected cell'],
+    ['Shift + arrows', 'Extend the selection'],
+    ['Ctrl + arrows', 'Jump to the edge of the month / row'],
+    ['Tab · Shift+Tab', 'Move right · left'],
+    ['Home · End', 'First · last column of the row (Shift extends)'],
+    ['Ctrl + A', 'Select the whole month'],
+    ['Esc', 'Collapse the selection back to one cell'],
+  ] },
+  { group: 'Entering things', items: [
+    ['Type 8.1 or a name', 'Time cell: open the category list, filtered to what you typed'],
+    ['Enter · F2', 'Time cell: open the list · Number/Text field: edit · Yes/No: cycle ✓ ✗ blank'],
+    ['↑ ↓ in the list', 'Move through categories'],
+    ['Enter · Tab in the list', 'Pick the highlighted category, then move right'],
+    ['Esc in the list', 'Close without choosing'],
+    ['Type digits', 'Number field: start editing'],
+    ['Type text', 'Text field: start editing'],
+    ['Y or 1 · N or 0', 'Yes/No cell: set ✓ · ✗ and move down'],
+    ['Space', 'Yes/No cell: cycle ✓ ✗ blank'],
+    ['Enter · Tab · Shift+Tab while editing', 'Save and move down · right · left'],
+    ['Esc while editing', 'Cancel the edit'],
+    ['Delete · Backspace', 'Clear the selected cells (their notes stay)'],
+  ] },
+  { group: 'Copy, fill, undo', items: [
+    ['Ctrl + C · X · V', 'Copy · cut · paste (tab-separated, works with Google Sheets)'],
+    ['Ctrl + D', 'Fill the selection down from its top row'],
+    ['Ctrl + R', 'Fill the selection right from its left column'],
+    ['Drag the corner square', 'Fill down / across, repeating a pattern'],
+    ['Ctrl + Z', 'Undo'],
+    ['Ctrl + Y · Ctrl + Shift + Z', 'Redo'],
+  ] },
+  { group: 'Cell notes', items: [
+    ['Shift + F2 · Ctrl + Alt + M', 'Add or edit the note on the selected cell'],
+    ['Right-click a cell', 'Add or edit its note'],
+    ['Ctrl + Enter in the note box', 'Save the note'],
+    ['Esc in the note box', 'Cancel'],
+    ['Hover a cell with an amber corner', 'Peek at its note'],
+  ] },
+  { group: 'Mouse', items: [
+    ['Click · drag', 'Select a cell · a range'],
+    ['Shift + click', 'Extend the selection'],
+    ['Double-click', 'Same as Enter'],
+  ] },
+  { group: 'Touch', items: [
+    ['Tap', 'Select a cell (a cell with a note shows it beside the cell)'],
+    ['Tap the selected cell again', 'Same as Enter: open the list, edit, or cycle Yes/No'],
+    ['▢ Select', 'Toggle: drag to select a range instead of scrolling'],
+    ['▾ on the selected cell', 'Open the category list'],
+    ['Round handle, bottom-right', 'Drag to fill'],
+    ['💬 Note', 'Add or edit the selected cell’s note'],
+  ] },
+]
