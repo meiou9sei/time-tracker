@@ -24,11 +24,11 @@ function fieldStats(fields, days, dates) {
       const v = days[d]?.[f.id]
       if (v === undefined || v === '') continue
       if (f.type === 'number') { const n = parseFloat(v); if (!isNaN(n)) vals.push({ d, n }) }
-      else vals.push({ d, y: v === 'y' })
+      else vals.push({ d, v })
     }
     out[f.id] = f.type === 'number'
       ? { n: vals.length, avg: vals.length ? vals.reduce((a, x) => a + x.n, 0) / vals.length : null, vals }
-      : { n: vals.length, yes: vals.filter(x => x.y).length }
+      : { n: vals.length, yes: vals.filter(x => x.v === 'y').length, answered: vals.filter(x => x.v !== 'm').length, neutral: vals.filter(x => x.v === 'm').length }
   }
   return out
 }
@@ -118,8 +118,9 @@ export default function Recap({ mode, anchor, range, genres, lookup, days, field
                 <div key={f.id} className="rf"><span className="dim">{f.name} · avg</span><strong>{num(s.avg)}</strong>
                   {p?.n ? <Delta cur={s.avg} prev={p.avg} fmt={num} /> : <span className="dim">{s.n} entr{s.n === 1 ? 'y' : 'ies'}</span>}</div>
               ) : (
-                <div key={f.id} className="rf"><span className="dim">{f.name}</span><strong>{s.yes}<small> / {s.n} ✓</small></strong>
-                  {p?.n ? <span className="dim">before: {p.yes} / {p.n}</span> : null}</div>
+                <div key={f.id} className="rf"><span className="dim">{f.name}</span><strong>{s.yes}<small> / {s.answered} ✓</small></strong>
+                  {s.neutral > 0 && <span className="dim">{s.neutral} neutral</span>}
+                  {p?.n ? <span className="dim">before: {p.yes} / {p.answered}</span> : null}</div>
               )
             })}
           </div>

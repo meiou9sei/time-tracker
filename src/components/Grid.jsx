@@ -3,7 +3,8 @@ import { SLOTS, slotLabel, dayName, dateRange, today, parseISO, toISO, currentSl
 import { useNow } from '../utils/chart.js'
 import { dayColors, tint } from '../utils/dayStyle.js'
 import { anchorForYear } from '../utils/stats.js'
-import { getCell, normalizeValue, nextYesNo } from '../utils/cells.js'
+import { getCell, normalizeValue, nextYesNo, yesNoGlyph, yesNoOpts, yesNoWord } from '../utils/cells.js'
+import { gradientStyle, textFillStyle } from '../utils/gradient.js'
 import CategoryDropdown from './CategoryDropdown.jsx'
 import NotePopover from './NotePopover.jsx'
 import { exportMonth } from '../utils/image.js'
@@ -154,13 +155,14 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     for (let r = rc.r1; r <= rc.r2; r++) for (let c = rc.c1; c <= rc.c2; c++) if (fieldAt(c)?.type === 'yesno') addChange(ch, r, c, v)
     applyCells(ch)
   }
-  const cycleYesNo = () => setYesNo(nextYesNo(getVal(sel.fr, sel.fc)))
+  const cycleYesNo = () => setYesNo(nextYesNo(getVal(sel.fr, sel.fc), fieldAt(sel.fc)))
   const startTyping = key => {
     const f = fieldAt(sel.fc)
     if (!f) return openDd(key)
     if (f.type === 'yesno') {
       const k = key.toLowerCase()
       if ('y1'.includes(k)) { setYesNo('y'); if (single) moveTo(sel.fr + 1, sel.fc) }
+      else if ('m2'.includes(k) && yesNoOpts(f).neutral) { setYesNo('m'); if (single) moveTo(sel.fr + 1, sel.fc) }
       else if ('n0'.includes(k)) { setYesNo('n'); if (single) moveTo(sel.fr + 1, sel.fc) }
       else if (k === ' ') cycleYesNo()
       return
@@ -186,7 +188,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     const rows = []
     for (let r = rc.r1; r <= rc.r2; r++) {
       const row = []
-      for (let c = rc.c1; c <= rc.c2; c++) { const v = String(getVal(r, c)); row.push((fieldAt(c)?.type === 'yesno' ? (v === 'y' ? 'Yes' : v === 'n' ? 'No' : '') : v).replace(/[\t\r\n]+/g, ' ')) }
+      for (let c = rc.c1; c <= rc.c2; c++) { const v = String(getVal(r, c)); row.push((fieldAt(c)?.type === 'yesno' ? yesNoWord(v) : v).replace(/[\t\r\n]+/g, ' ')) }
       rows.push(row.join('\t'))
     }
     return rows.join('\n')
@@ -266,12 +268,42 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     else if (k === 'Home') { e.preventDefault(); moveTo(sel.fr, 0, e.shiftKey) }
     else if (k === 'End') { e.preventDefault(); moveTo(sel.fr, NC - 1, e.shiftKey) }
     else if (k === 'Escape') setSel(s => ({ ...s, ar: s.fr, ac: s.fc }))
+    else if (mk && !e.altKey && (k.toLowerCase() === 'c' || k.toLowerCase() === 'x')) handoffCopy(k.toLowerCase() === 'x')
+    else if (mk && !e.altKey && k.toLowerCase() === 'v') handoffPaste()
     else if (mk && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo() }
     else if (mk && k.toLowerCase() === 'y') { e.preventDefault(); redo() }
     else if (mk && k.toLowerCase() === 'a') { e.preventDefault(); setSel({ ar: 0, ac: 0, fr: NR - 1, fc: NC - 1 }) }
     else if (mk && k.toLowerCase() === 'd') { e.preventDefault(); fill('down') }
     else if (mk && k.toLowerCase() === 'r') { e.preventDefault(); fill('right') }
     else if (!mk && !e.altKey && k.length === 1) { e.preventDefault(); startTyping(k) }
+  }
+  // Ctrl/⌘ + C / X / V. Browsers (Firefox especially) only send copy/paste events for editable elements or real text
+  // selections, not for a plain focusable <div>. So we do what spreadsheets do: for a moment, move focus to a hidden
+  // <textarea> holding the selection (copy/cut) or empty and waiting (paste), let the browser handle it natively, then
+  // give focus back to the grid. We must NOT preventDefault on the keystroke.
+  const clipBox = useRef()
+  const clipTimer = useRef()                 // one pending "give focus back" timer at a time
+  const handoffCopy = cut => {
+    const ta = clipBox.current
+    clearTimeout(clipTimer.current)
+    clip.current = selText()
+    ta.value = clip.current
+    ta.focus(); ta.select()
+    clipTimer.current = setTimeout(() => { ta.value = ''; if (cut) clearSel(); focusGrid() }, 0)      // runs after the browser has copied
+  }
+  const handoffPaste = () => {
+    const ta = clipBox.current
+    clearTimeout(clipTimer.current)
+    ta.value = ''
+    ta.focus()
+    clipTimer.current = setTimeout(() => { if (document.activeElement === ta) focusGrid() }, 400)      // nothing arrived (empty clipboard / blocked): don't strand focus
+  }
+  const onClipPaste = e => {
+    e.preventDefault()
+    pasteText(e.clipboardData.getData('text/plain'))
+    clipBox.current.value = ''
+    clearTimeout(clipTimer.current)
+    clipTimer.current = setTimeout(focusGrid, 0)
   }
   const onCopy = e => { if (e.target !== box.current) return; e.preventDefault(); clip.current = selText(); e.clipboardData.setData('text/plain', clip.current) }
   const onCut = e => { onCopy(e); if (e.target === box.current) clearSel() }
@@ -359,14 +391,12 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
         <button onClick={() => stepMonth(1)}>›</button>
         <div className="tools">
           <button className={selectMode ? 'on' : ''} onClick={() => setSelectMode(v => !v)} title="Touch: drag to select cells instead of scrolling">▢ Select</button>
-          <button onClick={() => openDd('')}>Set…</button>
+          <button onClick={() => openDd('')}>Set</button>
           <button onClick={() => exportMonth({ year: ym[0], month: ym[1], dates, days, lookup, genres, startDate, reflection: reflections[monthKey(dates[0])] || '' })} title="Save this month as a PNG image">📷</button>
           <button onClick={() => openNote()} title="Add or edit a note on the selected cell (Shift+F2)">💬 Note</button>
           <button onClick={doCopy}>Copy</button>
           <button onClick={doPaste}>Paste</button>
           <button onClick={clearSel}>Clear</button>
-          <button onClick={undo}>↶</button>
-          <button onClick={redo}>↷</button>
         </div>
       </div>
       <div className="help">arrows move · type <b>8.1</b> or a name · Enter/⌄ opens list · Ctrl+C/V/Z · Ctrl+D/R fill · drag the corner square to fill · Shift+F2 or right-click adds a note</div>
@@ -383,27 +413,28 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
               <th className="sticky c1">Day</th>
               {Array.from({ length: NC }, (_, c) => {
                 const f = fieldAt(c)
-                return <th key={c} title={f?.name} className={(c < SLOTS ? 'slot-h' : f.type === 'text' ? 'notes-h' : 'fld-h') + (nowR >= 0 && c === nowC ? ' now-h' : '')}>{f ? f.name : slotLabel(c)}</th>
+                return <th key={c} title={f?.name} className={(c < SLOTS ? 'slot-h' : f.type === 'text' ? 'notes-h' : 'fld-h') + (nowR >= 0 && c === nowC ? ' now-h' : '') + (c >= rc.c1 && c <= rc.c2 ? ' hl' : '') + (c === sel.fc ? ' hl-active' : '')}>{f ? f.name : slotLabel(c)}</th>
               })}
             </tr>
           </thead>
           <tbody>
             {dates.map((date, r) => {
               const day = days[date]
+              const rowHl = (r >= rc.r1 && r <= rc.r2 ? ' hl' : '') + (r === sel.fr ? ' hl-active' : '')   // this row's date/day headers light up when you're on it
               return (
                 <tr key={date} className={(date === nowIso ? 'today' : '') + (startDate && date < startDate ? ' pre' : '')}>
-                  <td className="sticky c0" style={tint(dayColors(date, dayStyle).date)}>{date.slice(5)}</td>
-                  <td className="sticky c1" style={tint(dayColors(date, dayStyle).day)}>{dayName(date).slice(0, 3)}</td>
+                  <td className={'sticky c0' + rowHl} style={tint(dayColors(date, dayStyle).date)}>{date.slice(5)}</td>
+                  <td className={'sticky c1' + rowHl} style={tint(dayColors(date, dayStyle).day)}>{dayName(date).slice(0, 3)}</td>
                   {Array.from({ length: NC }, (_, c) => {
                     const f = fieldAt(c)
                     const v = getCell(day, colKey(c))
                     const isSlot = c < SLOTS
                     const nt = getCell(day, '#' + colKey(c))
-                    const shown = f?.type === 'yesno' ? (v === 'y' ? '✓' : v === 'n' ? '✗' : '') : v
+                    const shown = f?.type === 'yesno' ? yesNoGlyph(v) : v
                     const cat = isSlot && v ? (lookup[v] || { color: '#555', fg: '#fff' }) : null
                     const inSel = inRect(r, c, rc)
                     const active = r === sel.fr && c === sel.fc
-                    const cls = ['cell', isSlot ? '' : f.type === 'text' ? 'notes' : f.type === 'yesno' ? 'fld yn ' + (v === 'y' ? 'yes' : v === 'n' ? 'no' : '') : 'fld',
+                    const cls = ['cell', isSlot ? '' : f.type === 'text' ? 'notes' : f.type === 'yesno' ? 'fld yn ' + (v === 'y' ? 'yes' : v === 'n' ? 'no' : v === 'm' ? 'neu' : '') + (yesNoOpts(f).flip ? ' flip' : '') : 'fld',
                       inSel && !single ? 'insel' : '', active ? 'active' : '',
                       inSel && r === rc.r1 ? 'st' : '', inSel && r === rc.r2 ? 'sb' : '',
                       inSel && c === rc.c1 ? 'sl' : '', inSel && c === rc.c2 ? 'sr' : '',
@@ -411,7 +442,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
                       r === nowR && c === nowC ? 'now' : ''].filter(Boolean).join(' ')
                     const editing = edit && active && !isSlot
                     return (
-                      <td key={c} data-r={r} data-c={c} className={cls} style={cat ? { background: cat.color, color: cat.fg } : undefined}>
+                      <td key={c} data-r={r} data-c={c} className={cls} style={cat ? { background: cat.color, color: cat.fg } : f ? (gradientStyle(f, v) || textFillStyle(f, v, date, nowIso)) : undefined}>
                         {editing
                           ? <input autoFocus className="cell-input" value={edit.value} inputMode={f?.type === 'number' ? 'decimal' : undefined}
                               onChange={e => setEdit({ value: e.target.value })}
@@ -439,6 +470,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
         </table>
       </div>
 
+      <textarea ref={clipBox} className="clip-box" aria-hidden="true" tabIndex={-1} onPaste={onClipPaste} />
       {peek && !note && !dd && getNote(peek.r, peek.c) && <NotePeek rect={peek.rect} text={getNote(peek.r, peek.c)} />}
       {note && <NotePopover title={noteTitle(note)} subtitle={note.c < SLOTS ? (lookup[getVal(note.r, note.c)]?.name || '') : ''}
         initial={getNote(note.r, note.c)} anchor={note.anchor} onSave={saveNote} onClose={() => { setNote(null); focusGrid() }} />}

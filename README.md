@@ -56,9 +56,15 @@ npm run lockfix     # rewrites the links to the public registry (same files, sam
 ## Moving changes between Macs (work Mac can't reach GitHub)
 
 1. Work Mac: `npm run pack` → creates `../time-tracker.zip` (lockfile fixed; no node_modules/dist/.git).
+   It also prints a suggested **commit message** built from `CHANGELOG.md` (the "Unreleased" entries) and saves it
+   in the zip as `.commit-msg`.
 2. Send the zip to the personal Mac.
-3. Personal Mac: `unzip -o time-tracker.zip -d ~/Code && cd ~/Code/camerons-hw-time-tracker && npm run release -- "what changed"`
-   (installs packages, commits, pushes, and publishes with `npm run ship`).
+3. Personal Mac: `unzip -o time-tracker.zip -d ~/Code && cd ~/Code/camerons-hw-time-tracker && npm run release`
+   (installs packages, commits with that message, pushes, and publishes with `npm run ship`;
+   `npm run release -- "my own message"` overrides it).
+
+**Changelog:** every change gets a line under "Unreleased" in `CHANGELOG.md`. `npm run pack` rolls those lines into a
+"Packed <date>" section, so "Unreleased" always means *changes since the last zip*.
 
 Files deleted on the work Mac aren't removed by `unzip -o`; delete them by hand on the personal Mac.
 

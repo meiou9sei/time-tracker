@@ -65,7 +65,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
             <div key={c.id || 'clear'} className={'dd-item' + (i === hi ? ' hi' : '')}
               onMouseDown={e => e.preventDefault()} onClick={() => onPick(c.id)} onMouseEnter={() => setHi(i)}>
               <span className="dd-sw" style={{ background: c.color }} />
-              <b>{c.id}</b> {c.name}
+              <span className="dd-txt"><span><b>{c.id}</b> {c.name}</span>{c.desc && <small className="dd-desc">{c.desc}</small>}</span>
             </div>
           ))}
         </div>

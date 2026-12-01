@@ -34,10 +34,15 @@ export function setCell(day, col, value) {
   return { ...day, slots }
 }
 
-// Yes/No values are stored as 'y' / 'n' / ''.
-export const nextYesNo = v => (v === '' ? 'y' : v === 'y' ? 'n' : '')
+// Yes/No values are stored as 'y' (yes) / 'n' (no) / 'm' (neutral, shown purple) / '' (blank).
+// Per field: `neutral: false` hides the purple option; `flip: true` makes yes red and no green.
+export const yesNoOpts = f => ({ neutral: f?.neutral !== false, flip: !!f?.flip })
+export const nextYesNo = (v, f) => (v === '' ? 'y' : v === 'y' ? 'n' : v === 'n' && yesNoOpts(f).neutral ? 'm' : '')
+export const yesNoGlyph = v => (v === 'y' ? '✓' : v === 'n' ? '✗' : v === 'm' ? '–' : '')
+export const yesNoWord = v => (v === 'y' ? 'Yes' : v === 'n' ? 'No' : v === 'm' ? 'Neutral' : '')
 const YES = ['y', 'yes', 'true', '1', '✓']
 const NO = ['n', 'no', 'false', '0', '✗']
+const NEUTRAL = ['m', 'maybe', 'neutral', '2', '~', '–']
 
 // Coerce typed/pasted text to what the field accepts. Returns the value to store,
 // or null if it doesn't fit (so the cell is left alone).
@@ -45,6 +50,6 @@ export function normalizeValue(field, raw) {
   const s = String(raw ?? '').trim()
   if (s === '') return ''
   if (field.type === 'number') { const t = s.replace(/,/g, ''); return isNaN(Number(t)) ? null : t }
-  if (field.type === 'yesno') { const l = s.toLowerCase(); return YES.includes(l) ? 'y' : NO.includes(l) ? 'n' : null }
+  if (field.type === 'yesno') { const l = s.toLowerCase(); return YES.includes(l) ? 'y' : NO.includes(l) ? 'n' : NEUTRAL.includes(l) ? 'm' : null }
   return s
 }

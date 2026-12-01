@@ -10,7 +10,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const monthName = (year, m) => new Date(year, m, 1).toLocaleDateString('en-US', { month: 'long' })
 
 // Whole year at a glance: one row per day, one cell per half hour. View-only on purpose (cells
-// are only a few px tall); click one to open it in the Grid. On wide screens the space to the
+// are only a few px tall); click one to open it in the Grid. On every screen size, the space to the
 // right holds a reflection box per month and a small note per week.
 export default function YearView({ genres, lookup, days, onOpen, viewYear, startDate, reflections, setReflection }) {
   const [year, setYear] = useState(viewYear)
@@ -100,6 +100,8 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
         <div className="yr-l2">{noteText ? `💬 ${noteText}` : ''}</div>
       </div>
 
+      {!wide && <div className="year-scroll-hint">Month reflections and week notes are to the right: scroll sideways ⟶</div>}
+      <div className="year-scroll">
       <div className="year-body">
         <div className="year-canvas" style={{ width: gw }}>
           <canvas ref={cv} style={{ width: gw, height: H }}
@@ -110,7 +112,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
           {cur && <div className="year-cursor" style={{ left: LAB + cur.c * cw - 1, top: rowY[cur.r] - 1, width: cw + 1, height: rh + 1 }} />}
         </div>
 
-        {wide && (
+        {(
           <div className="year-lanes" style={{ height: H }}>
             <div className="lane-title mo">Month reflection</div>
             <div className="lane-title wk">Week notes</div>
@@ -126,17 +128,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
           </div>
         )}
       </div>
-
-      {!wide && (
-        <details className="year-reflect">
-          <summary>Month reflections</summary>
-          {spans.months.map(m => (
-            <label key={m.key} className="field"><span>{monthName(year, m.month)}</span>
-              <textarea rows={2} value={R('m:' + m.key)} onChange={e => setReflection('m:' + m.key, e.target.value)} />
-            </label>
-          ))}
-        </details>
-      )}
+      </div>
 
       <div className="legend">{genres.map(g => <span key={g.id}><i style={{ background: g.color }} />{g.id} {g.name}</span>)}</div>
     </div>

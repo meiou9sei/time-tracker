@@ -1,4 +1,6 @@
 // The day's custom fields, as a form (used under Backfill). Mirrors the Grid's field columns.
+import { yesNoOpts } from '../utils/cells.js'
+
 export default function DayFields({ day, fields, onChange }) {
   const val = f => day[f.id] ?? ''
   const number = fields.filter(f => f.type === 'number' && f.id !== 'happiness')
@@ -29,8 +31,9 @@ export default function DayFields({ day, fields, onChange }) {
         <div className="field" key={f.id}>
           <span>{f.name}</span>
           <div className="yn-row">
-            <button className={val(f) === 'y' ? 'yes' : ''} onClick={() => onChange(f.id, val(f) === 'y' ? '' : 'y')}>✓ Yes</button>
-            <button className={val(f) === 'n' ? 'no' : ''} onClick={() => onChange(f.id, val(f) === 'n' ? '' : 'n')}>✗ No</button>
+            <button className={val(f) === 'y' ? (yesNoOpts(f).flip ? 'bad' : 'good') : ''} onClick={() => onChange(f.id, val(f) === 'y' ? '' : 'y')}>✓ Yes</button>
+            <button className={val(f) === 'n' ? (yesNoOpts(f).flip ? 'good' : 'bad') : ''} onClick={() => onChange(f.id, val(f) === 'n' ? '' : 'n')}>✗ No</button>
+            {yesNoOpts(f).neutral && <button className={val(f) === 'm' ? 'neu' : ''} onClick={() => onChange(f.id, val(f) === 'm' ? '' : 'm')}>– Neutral</button>}
           </div>
         </div>
       ))}

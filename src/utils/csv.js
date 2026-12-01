@@ -1,14 +1,14 @@
 // CSV in the same shape as the Google Sheet:
 // Date, Day, 0:00 ... 23:30, then one column per field (Happiness, Weight, ..., Notes)
 import { SLOTS, slotLabel, dayName } from './time.js'
-import { normalizeValue } from './cells.js'
+import { normalizeValue, yesNoWord } from './cells.js'
 import { emptyDay } from './storage.js'
 
 const esc = v => {
   const s = String(v ?? '')
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
-const showValue = (f, v) => (f.type === 'yesno' ? (v === 'y' ? 'Yes' : v === 'n' ? 'No' : '') : (v ?? ''))
+const showValue = (f, v) => (f.type === 'yesno' ? yesNoWord(v) : (v ?? ''))
 
 export function toCSV(days, fields) {
   const head = ['Date', 'Day', ...Array.from({ length: SLOTS }, (_, i) => slotLabel(i)), ...fields.map(f => f.name)]
@@ -46,7 +46,7 @@ function guessType(values) {
   const v = values.filter(x => String(x).trim() !== '')
   if (!v.length) return null                                   // empty column: ignore it
   if (v.every(x => !isNaN(Number(String(x).replace(/,/g, ''))))) return 'number'
-  if (v.every(x => ['y', 'yes', 'n', 'no', 'true', 'false'].includes(String(x).trim().toLowerCase()))) return 'yesno'
+  if (v.every(x => ['y', 'yes', 'n', 'no', 'true', 'false', 'neutral'].includes(String(x).trim().toLowerCase()))) return 'yesno'
   return 'text'
 }
 

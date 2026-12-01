@@ -1,7 +1,7 @@
 // Genres are numbered groups ("1" creative); categories are sub-items ("1.1").
 // Each genre has ONE base colour; its categories are auto-shaded from it.
 
-export const DEFAULT_GENRES = [
+const BASE_GENRES = [
   { id: '1', name: 'Creative', color: '#e53935', subs: [['1.1', 'YouTube video work'], ['1.2', 'Blender / arts']] },
   { id: '2', name: 'Video games', color: '#1e40af', subs: [['2.1', 'League of Legends'], ['2.2', 'Video games']] },
   { id: '3', name: 'Language learning', color: '#fb8c00', subs: [['3.1', 'German'], ['3.2', 'Japanese'], ['3.3', 'English'], ['3.4', 'Spanish'], ['3.5', 'Chinese'], ['3.6', 'ASL']] },
@@ -9,7 +9,45 @@ export const DEFAULT_GENRES = [
   { id: '6', name: 'Relationships', color: '#ec4899', subs: [['6.1', 'Girlfriend'], ['6.2', 'Family'], ['6.3', 'Friends'], ['6.4', 'General social'], ['6.5', 'Dating']] },
   { id: '8', name: 'Misc tasks', color: '#9ca3af', subs: [['8.1', 'Sleep'], ['8.2', 'Transport'], ['8.3', 'Routine indoors'], ['8.4', 'Errands'], ['8.5', 'Cooking']] },
   { id: '0', name: 'Time I don’t like', color: '#4a2c17', subs: [['0.1', 'Waste'], ['0.2', 'Nuclear waste'], ['0.3', 'Work'], ['0.4', 'Civic']] },
-].map(g => ({ id: g.id, name: g.name, color: g.color, subs: g.subs.map(([id, name]) => ({ id, name })) }))
+]
+// The definitions you wrote when you first described your categories. New installs start with these;
+// existing setups get them only if you press "Fill in my starter descriptions" in Setup.
+export const STARTER_DESCRIPTIONS = {
+  '1': 'My creative endeavours',
+  '2': 'Video games',
+  '3': 'Language-learning hobby',
+  '4': 'Exercise and health related',
+  '6': 'Relationships',
+  '8': 'General misc tasks',
+  '0': 'Time I don’t like',
+  '0.1': 'When I waste time scrolling or whatever',
+  '0.2': 'Emotionally sad times, or depressed',
+  '0.3': 'Corporate work, my employment',
+  '0.4': 'Stuff like poll working at elections. I actually like it, but I group it here because it counts as “work”',
+  '8.3': 'Routine stuff indoors: getting ready in the morning, getting ready for bed, eating food',
+}
+export const DEFAULT_GENRES = BASE_GENRES.map(g => ({
+  id: g.id, name: g.name, color: g.color, desc: STARTER_DESCRIPTIONS[g.id] || '',
+  subs: g.subs.map(([id, name]) => ({ id, name, desc: STARTER_DESCRIPTIONS[id] || '' })),
+}))
+
+// Add the starter descriptions to any genre/category that matches a default (same number and name) and has none yet.
+export function fillStarterDescriptions(genres) {
+  const nameOf = id => { for (const g of BASE_GENRES) { if (g.id === id) return g.name; for (const [sid, n] of g.subs) if (sid === id) return n } }
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
+  let added = 0
+  const out = genres.map(g => {
+    let desc = g.desc
+    if (!desc && STARTER_DESCRIPTIONS[g.id] && same(g.name, nameOf(g.id))) { desc = STARTER_DESCRIPTIONS[g.id]; added++ }
+    const subs = g.subs.map(s => {
+      if (s.desc || !STARTER_DESCRIPTIONS[s.id] || !same(s.name, nameOf(s.id))) return s
+      added++
+      return { ...s, desc: STARTER_DESCRIPTIONS[s.id] }
+    })
+    return { ...g, desc: desc || '', subs }
+  })
+  return { genres: out, added }
+}
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16)
@@ -39,7 +77,7 @@ export function buildLookup(genres) {
   for (const g of genres) {
     g.subs.forEach((s, i) => {
       const color = shade(g.color, i, g.subs.length)
-      map[s.id] = { id: s.id, name: s.name, genreId: g.id, genreName: g.name, color, fg: textOn(color) }
+      map[s.id] = { id: s.id, name: s.name, desc: s.desc || '', genreId: g.id, genreName: g.name, genreDesc: g.desc || '', color, fg: textOn(color) }
     })
   }
   return map

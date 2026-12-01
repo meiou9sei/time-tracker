@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { nextGenreId, nextSubId, pickNewColor, renumberGenre, renumberSub, shade, sortGenres } from '../utils/categories.js'
+import { fillStarterDescriptions, nextGenreId, nextSubId, pickNewColor, renumberGenre, renumberSub, shade, sortGenres } from '../utils/categories.js'
 import { exportJSON, importJSON } from '../utils/storage.js'
 import { toCSV, fromCSV } from '../utils/csv.js'
 import { DAY_STYLES, dayColors } from '../utils/dayStyle.js'
 import { toISO } from '../utils/time.js'
-import { FIELD_TYPES, newFieldId } from '../utils/cells.js'
+import { FIELD_TYPES, newFieldId, yesNoOpts } from '../utils/cells.js'
 import { SHORTCUTS } from '../utils/shortcuts.js'
 import { describe } from '../utils/history.js'
+import { gradientColor, gradientOf } from '../utils/gradient.js'
 
 function download(name, text, type) {
   const a = document.createElement('a')
@@ -56,11 +57,11 @@ function EmailForm({ emailAuth, link = false, defaultEmail = '' }) {
   )
 }
 
-function NumField({ value, onCommit, label }) {
+function NumField({ value, onCommit, label, mode = 'numeric' }) {
   const [v, setV] = useState(value)
   useEffect(() => setV(value), [value])
   return (
-    <input className="num-in" inputMode="numeric" aria-label={label} value={v}
+    <input className="num-in" inputMode={mode} aria-label={label} value={v}
       onChange={e => setV(e.target.value)}
       onKeyDown={e => e.key === 'Enter' && e.target.blur()}
       onBlur={() => { if (v.trim() !== value) onCommit(v.trim()); setV(value) }} />
@@ -105,8 +106,9 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
   for (let y = Math.min(thisYear - 1, ...dataYears); y <= thisYear + 1; y++) years.push(y)
 
   const upd = (gid, patch) => setGenres(genres.map(g => (g.id === gid ? { ...g, ...patch } : g)))
-  const updSub = (gid, sid, name) =>
-    setGenres(genres.map(g => (g.id === gid ? { ...g, subs: g.subs.map(s => (s.id === sid ? { ...s, name } : s)) } : g)))
+  const updSub = (gid, sid, patch) =>
+    setGenres(genres.map(g => (g.id === gid ? { ...g, subs: g.subs.map(s => (s.id === sid ? { ...s, ...patch } : s)) } : g)))
+  const starter = fillStarterDescriptions(genres)
   const addSub = g => upd(g.id, { subs: [...g.subs, { id: nextSubId(g), name: 'new category' }] })
   const delSub = (g, sid) => {
     const used = Object.values(days).some(d => d.slots.includes(sid))
@@ -126,6 +128,22 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
     onRenumber(r.genres, r.map)
   }
 
+  // colour-by-value options for a Number field (red = low, green = high)
+  const setGrad = (f, patch) => setFields(fields.map(x => (x.id === f.id ? { ...x, gradient: { ...gradientOf(x), ...patch } } : x)))
+  const toggleGrad = f => {
+    const g = gradientOf(f)
+    if (g.on) return setGrad(f, { on: false })
+    const vals = Object.values(days).map(d => parseFloat(d[f.id])).filter(n => !isNaN(n))   // start from the range you've actually logged
+    const lo = vals.length ? Math.floor(Math.min(...vals)) : g.min, hi = vals.length ? Math.ceil(Math.max(...vals)) : g.max
+    setGrad(f, { on: true, ...(f.gradient ? {} : { min: lo, max: hi > lo ? hi : lo + 1 }) })
+  }
+  const setBound = (f, key, raw) => {
+    const n = parseFloat(raw)
+    if (isNaN(n)) return
+    const g = gradientOf(f), next = { ...g, [key]: n }
+    if (!(next.max > next.min)) { alert('The maximum has to be bigger than the minimum.'); return }
+    setGrad(f, { [key]: n })
+  }
   const moveField = (i, d) => { const a = [...fields]; [a[i], a[i + d]] = [a[i + d], a[i]]; setFields(a) }
   const delField = f => {
     const used = Object.values(days).some(d => (d[f.id] ?? '') !== '')
@@ -223,7 +241,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
 
       <section hidden={pane !== 'fields'}>
         <h2>Day fields</h2>
-        <small>The columns after the time slots. Number fields get a chart in Trends; Yes/No cells turn green or red.</small>
+        <small>The columns after the time slots. Number fields get a chart in Trends and can be coloured red → green by value between a minimum and maximum you set. Yes/No cells turn green (yes), red (no) or purple (neutral); you can flip the colours or drop the neutral option per field.</small>
         {fields.map((f, i) => (
           <div key={f.id} className="field-edit">
             <input value={f.name} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, name: e.target.value } : x)))} aria-label="field name" />
@@ -233,6 +251,56 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
             <button disabled={i === 0} onClick={() => moveField(i, -1)} aria-label="move up">↑</button>
             <button disabled={i === fields.length - 1} onClick={() => moveField(i, 1)} aria-label="move down">↓</button>
             <button onClick={() => delField(f)} aria-label="delete field">🗑</button>
+            {f.type === 'text' && (
+              <div className="field-grad">
+                <label className="check">
+                  <input type="checkbox" checked={!!f.fillColor} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, fillColor: e.target.checked, fillFrom: e.target.checked ? (x.fillFrom ?? toISO(new Date())) : x.fillFrom } : x)))} />
+                  Green box when there’s text, red when there isn’t
+                </label>
+                {f.fillColor && (
+                  <>
+                    <label className="check">
+                      Start from
+                      <input type="date" value={f.fillFrom || ''} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, fillFrom: e.target.value } : x)))} aria-label={`${f.name} start date`} />
+                    </label>
+                    {f.fillFrom && <button type="button" onClick={() => setFields(fields.map(x => (x.id === f.id ? { ...x, fillFrom: '' } : x)))}>Colour all days</button>}
+                    <span className="dim fill-note">Days before the start date, and days that haven’t happened yet, never turn red.</span>
+                  </>
+                )}
+              </div>
+            )}
+            {f.type === 'yesno' && (() => {
+              const o = yesNoOpts(f)
+              const patch = p => setFields(fields.map(x => (x.id === f.id ? { ...x, ...p } : x)))
+              return (
+                <div className="field-grad">
+                  <span className="yn-preview">
+                    <i className={o.flip ? 'bad' : 'good'}>✓</i><i className={o.flip ? 'good' : 'bad'}>✗</i>{o.neutral && <i className="neu">–</i>}
+                  </span>
+                  <label className="check"><input type="checkbox" checked={o.neutral} onChange={e => patch({ neutral: e.target.checked })} /> Neutral option (purple)</label>
+                  <label className="check"><input type="checkbox" checked={o.flip} onChange={e => patch({ flip: e.target.checked })} /> Flip colours (yes = red, no = green)</label>
+                </div>
+              )
+            })()}
+            {f.type === 'number' && (() => {
+              const g = gradientOf(f)
+              return (
+                <div className="field-grad">
+                  <label className="check"><input type="checkbox" checked={g.on} onChange={() => toggleGrad(f)} /> Colour cells by value</label>
+                  {g.on && (
+                    <>
+                      <span className="grad-bar" style={{ background: `linear-gradient(90deg, ${gradientColor(g.reverse ? 1 : 0)}, ${gradientColor(0.5)}, ${gradientColor(g.reverse ? 0 : 1)})` }} />
+                      <span className="grad-range">
+                        <NumField mode="decimal" label={`${f.name} minimum`} value={String(g.min)} onCommit={v => setBound(f, 'min', v)} />
+                        <span>to</span>
+                        <NumField mode="decimal" label={`${f.name} maximum`} value={String(g.max)} onCommit={v => setBound(f, 'max', v)} />
+                      </span>
+                      <label className="check"><input type="checkbox" checked={g.reverse} onChange={e => setGrad(f, { reverse: e.target.checked })} /> Low is good (reverse)</label>
+                    </>
+                  )}
+                </div>
+              )
+            })()}
           </div>
         ))}
         <button className="add" onClick={() => setFields([...fields, { id: newFieldId(), name: 'New field', type: 'number' }])}>+ add field</button>
@@ -240,7 +308,12 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
 
       <section hidden={pane !== 'categories'}>
         <h2>Genres &amp; categories</h2>
-        <small>Edit a number and press Enter. Everything re-sorts by number, and your logged days are updated to match. Using a number that’s taken swaps the two.</small>
+        <small>Edit a number and press Enter. Everything re-sorts by number, and your logged days are updated to match. Using a number that’s taken swaps the two. Descriptions are optional notes to remind you what belongs where: they show next to each category when you pick one.</small>
+        {starter.added > 0 && (
+          <div className="btn-row" style={{ margin: '8px 0' }}>
+            <button onClick={() => setGenres(starter.genres)}>Fill in my starter descriptions ({starter.added})</button>
+          </div>
+        )}
         {genres.map(g => (
           <div key={g.id} className="genre-card">
             <div className="genre-head">
@@ -249,12 +322,14 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
               <input className="name" value={g.name} onChange={e => upd(g.id, { name: e.target.value })} />
               <button onClick={() => delGenre(g)}>🗑</button>
             </div>
+            <input className="desc" placeholder="Describe this genre (optional)" value={g.desc || ''} onChange={e => upd(g.id, { desc: e.target.value })} aria-label={`genre ${g.id} description`} />
             {g.subs.map((s, i) => (
               <div key={s.id} className="sub-row">
                 <span className="swatch" style={{ background: shade(g.color, i, g.subs.length) }} />
                 <span className="sub-id">{g.id}.<NumField label={`category ${s.id} number`} value={s.id.slice(g.id.length + 1)}
                   onCommit={v => renum(renumberSub(genres, g.id, s.id, v), `${g.id}.${v}`)} /></span>
-                <input value={s.name} onChange={e => updSub(g.id, s.id, e.target.value)} />
+                <input className="sub-name" value={s.name} onChange={e => updSub(g.id, s.id, { name: e.target.value })} />
+                <input className="desc" placeholder="description (optional)" value={s.desc || ''} onChange={e => updSub(g.id, s.id, { desc: e.target.value })} aria-label={`category ${s.id} description`} />
                 <button onClick={() => delSub(g, s.id)}>✕</button>
               </div>
             ))}

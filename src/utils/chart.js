@@ -1,17 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 // Width of an element, kept in sync as it resizes (charts draw in real pixels).
+// Use as:  const [ref, width] = useWidth()  …  <div ref={ref}>
+// `ref` is a callback ref, so it works even when the element isn't on screen yet (e.g. a chart that only
+// appears once there is data) and starts measuring as soon as the element shows up.
 export function useWidth() {
-  const ref = useRef()
+  const [el, setEl] = useState(null)
   const [w, setW] = useState(600)
   useLayoutEffect(() => {
-    const el = ref.current
-    setW(el.clientWidth)
+    if (!el) return
+    setW(el.clientWidth || 600)
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
-  return [ref, w]
+  }, [el])
+  return [setEl, w]
 }
 
 // A Date that refreshes every `ms` (drives the "now" cell).

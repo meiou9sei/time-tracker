@@ -60,7 +60,7 @@ export function describe(entry, fields) {
   }
   for (const c of flds.slice(0, 2)) {
     const f = fields.find(x => x.id === c.col)
-    const v = f?.type === 'yesno' ? (c.new === 'y' ? '✓' : c.new === 'n' ? '✗' : 'cleared') : (c.new || 'cleared')
+    const v = f?.type === 'yesno' ? (c.new === 'y' ? '✓' : c.new === 'n' ? '✗' : c.new === 'm' ? '–' : 'cleared') : (c.new || 'cleared')
     parts.push(`${f ? f.name : 'field'}: ${v}`)
   }
   if (flds.length > 2) parts.push(`+${flds.length - 2} more fields`)

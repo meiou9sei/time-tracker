@@ -12,14 +12,14 @@ export const SHORTCUTS = [
   ] },
   { group: 'Entering things', items: [
     ['Type 8.1 or a name', 'Time cell: open the category list, filtered to what you typed'],
-    ['Enter · F2', 'Time cell: open the list · Number/Text field: edit · Yes/No: cycle ✓ ✗ blank'],
+    ['Enter · F2', 'Time cell: open the list · Number/Text field: edit · Yes/No: cycle ✓ ✗ – blank'],
     ['↑ ↓ in the list', 'Move through categories'],
     ['Enter · Tab in the list', 'Pick the highlighted category, then move right'],
     ['Esc in the list', 'Close without choosing'],
     ['Type digits', 'Number field: start editing'],
     ['Type text', 'Text field: start editing'],
-    ['Y or 1 · N or 0', 'Yes/No cell: set ✓ · ✗ and move down'],
-    ['Space', 'Yes/No cell: cycle ✓ ✗ blank'],
+    ['Y or 1 · N or 0 · M or 2', 'Yes/No cell: set ✓ yes · ✗ no · – neutral (purple), then move down'],
+    ['Space', 'Yes/No cell: cycle ✓ ✗ – blank'],
     ['Enter · Tab · Shift+Tab while editing', 'Save and move down · right · left'],
     ['Esc while editing', 'Cancel the edit'],
     ['Delete · Backspace', 'Clear the selected cells (their notes stay)'],
@@ -39,6 +39,12 @@ export const SHORTCUTS = [
     ['Esc in the note box', 'Cancel'],
     ['Hover a cell with an amber corner', 'Peek at its note'],
   ] },
+  { group: 'Backfill (desktop)', items: [
+    ['← · →  or  Shift+Tab · Tab', 'Move the fill point back · forward one half-hour (onto filled slots too)'],
+    ['Type 8.1, then Enter or Tab', 'Fill the outlined slots with that category, then step on (Tab and Enter go forward)'],
+    ['Type 8.1, then Shift+Tab', 'Fill the outlined slots, then go back to the slot before'],
+    ['Backspace · Esc', 'Fix · clear what you typed'],
+  ] },
   { group: 'Mouse', items: [
     ['Click · drag', 'Select a cell · a range'],
     ['Shift + click', 'Extend the selection'],
@@ -50,6 +56,7 @@ export const SHORTCUTS = [
     ['▢ Select', 'Toggle: drag to select a range instead of scrolling'],
     ['▾ on the selected cell', 'Open the category list'],
     ['Round handle, bottom-right', 'Drag to fill'],
+    ['‹ › buttons, bottom-right (Backfill)', 'Move the fill point back · forward one half-hour'],
     ['💬 Note', 'Add or edit the selected cell’s note'],
   ] },
 ]
