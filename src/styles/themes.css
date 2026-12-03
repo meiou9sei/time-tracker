@@ -1,0 +1,42 @@
+/* Fun styles. Each one sets the same variables as the dark and light themes in base.css, plus a font and a corner radius,
+   so picking one changes the whole feel of the app. They use [data-theme="…"] (not :root) so the previews in Setup can show each
+   style on a small card. tests/themes.test.mjs checks every style defines every variable and keeps text readable. */
+
+/* Terminal: phosphor green on black, monospace, square corners */
+[data-theme="terminal"] { color-scheme:dark; --bg:#030a03; --panel:#071407; --line:#1b4a1b; --text:#7dff7d; --dim:#4fc24f; --accent:#39ff14; --accent-fg:#001a00; --input:#020702; --cell:#0f2a0f; --cell-fld:#0b200b; --today:#174517; --grid-line:#000a; --active:#b6ffb6; --sel:#39ff1444; --hi:#39ff1433; --scrim:#000c; --shadow:#000c; --arrow-bg:#000d; --arrow-fg:#7dff7d; --now-fill:#39ff1466; --hl-bg:#39ff1430; --font:ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace; --radius:0px; }
+[data-theme="terminal"] body { text-shadow:0 0 5px #39ff1433; }
+
+/* Sunset: deep purple with warm orange */
+[data-theme="sunset"] { color-scheme:dark; --bg:#1d1033; --panel:#2b1850; --line:#52348a; --text:#ffe9d9; --dim:#cdb1d6; --accent:#ff8a5c; --accent-fg:#1d1033; --input:#150a27; --cell:#3d2570; --cell-fld:#331f5f; --today:#6b3d86; --grid-line:#0007; --active:#ffe9d9; --sel:#ff8a5c44; --hi:#ff8a5c33; --scrim:#0009; --shadow:#000a; --arrow-bg:#000b; --arrow-fg:#fff; --now-fill:#ffffff55; --hl-bg:#ff8a5c30; --font:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --radius:12px; }
+
+/* Ocean: deep teal with aqua */
+[data-theme="ocean"] { color-scheme:dark; --bg:#071f27; --panel:#0d3340; --line:#21667a; --text:#e2f7fb; --dim:#8fc7d4; --accent:#4dd0e1; --accent-fg:#04222a; --input:#051820; --cell:#14495a; --cell-fld:#103e4d; --today:#1d7088; --grid-line:#0007; --active:#e2f7fb; --sel:#4dd0e144; --hi:#4dd0e133; --scrim:#0009; --shadow:#000a; --arrow-bg:#000b; --arrow-fg:#fff; --now-fill:#ffffff55; --hl-bg:#4dd0e130; --font:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --radius:10px; }
+
+/* Forest: dark moss with fresh green */
+[data-theme="forest"] { color-scheme:dark; --bg:#0e1b12; --panel:#16301f; --line:#2f6642; --text:#e6f4e1; --dim:#9cc89b; --accent:#8bd17c; --accent-fg:#0b1a0f; --input:#0a150d; --cell:#1f4b2f; --cell-fld:#193c26; --today:#2f6e44; --grid-line:#0007; --active:#e6f4e1; --sel:#8bd17c44; --hi:#8bd17c33; --scrim:#0009; --shadow:#000a; --arrow-bg:#000b; --arrow-fg:#fff; --now-fill:#ffffff55; --hl-bg:#8bd17c30; --font:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --radius:8px; }
+
+/* Candy: pastel pink, rounded and bubbly */
+[data-theme="candy"] { color-scheme:light; --bg:#fff0f6; --panel:#ffffff; --line:#f1bfd6; --text:#4a1f3d; --dim:#855577; --accent:#ff3d8b; --accent-fg:#3d0f2f; --input:#ffffff; --cell:#ffe0ee; --cell-fld:#fff0f6; --today:#ffc7e0; --grid-line:#0001; --active:#4a1f3d; --sel:#ff3d8b33; --hi:#ff3d8b22; --scrim:#4a1f3d66; --shadow:#4a1f3d33; --arrow-bg:#4a1f3dcc; --arrow-fg:#fff; --now-fill:#ff3d8b44; --hl-bg:#ff3d8b22; --font:ui-rounded, 'SF Pro Rounded', Nunito, 'Segoe UI', system-ui, sans-serif; --radius:16px; }
+
+/* Paper: warm cream and ink, with a serif font */
+[data-theme="paper"] { color-scheme:light; --bg:#f3eee1; --panel:#fffaf0; --line:#d6c9ac; --text:#2b2118; --dim:#6b5b47; --accent:#a8431f; --accent-fg:#fffaf0; --input:#fffdf7; --cell:#ebe2cc; --cell-fld:#f2ead7; --today:#e6d5ad; --grid-line:#0002; --active:#2b2118; --sel:#a8431f33; --hi:#a8431f22; --scrim:#2b211866; --shadow:#2b211833; --arrow-bg:#2b2118cc; --arrow-fg:#fffaf0; --now-fill:#a8431f44; --hl-bg:#a8431f1f; --font:Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif; --radius:3px; }
+
+/* Synthwave: neon magenta and cyan on midnight purple, with a glow */
+[data-theme="synthwave"] { color-scheme:dark; --bg:#120a2a; --panel:#1d1042; --line:#4a2f94; --text:#f6eaff; --dim:#bba0e0; --accent:#ff2fd0; --accent-fg:#120a2a; --input:#0d0720; --cell:#2c1a66; --cell-fld:#241557; --today:#4d1f80; --grid-line:#0008; --active:#2ff3ff; --sel:#ff2fd044; --hi:#ff2fd033; --scrim:#000a; --shadow:#ff2fd044; --arrow-bg:#000b; --arrow-fg:#2ff3ff; --now-fill:#2ff3ff55; --hl-bg:#2ff3ff30; --font:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --radius:6px; }
+[data-theme="synthwave"] button.on { box-shadow:0 0 12px var(--accent); }
+[data-theme="synthwave"] h1 { text-shadow:0 0 10px var(--accent); }
+
+/* Blueprint: white lines on drafting blue, monospace */
+[data-theme="blueprint"] { color-scheme:dark; --bg:#0a2e52; --panel:#0e3a68; --line:#4a86c2; --text:#eaf4ff; --dim:#a7cdf0; --accent:#ffffff; --accent-fg:#0a2e52; --input:#082543; --cell:#16508a; --cell-fld:#124475; --today:#2b6cab; --grid-line:#0008; --active:#ffffff; --sel:#ffffff33; --hi:#ffffff22; --scrim:#000a; --shadow:#000a; --arrow-bg:#000b; --arrow-fg:#fff; --now-fill:#ffffff55; --hl-bg:#ffffff25; --font:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; --radius:2px; }
+
+/* Citrus: light and warm, with orange highlights */
+[data-theme="citrus"] { color-scheme:light; --bg:#fff8f0; --panel:#ffffff; --line:#f0d5bc; --text:#2b1a0e; --dim:#7a5a42; --accent:#c2410c; --accent-fg:#ffffff; --input:#ffffff; --cell:#fdebd8; --cell-fld:#fff3e6; --today:#ffd9b0; --grid-line:#0002; --active:#7c2d05; --sel:#c2410c33; --hi:#c2410c22; --scrim:#0006; --shadow:#0004; --arrow-bg:#000b; --arrow-fg:#ffffff; --now-fill:#c2410c55; --hl-bg:#c2410c1c; --font:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --radius:8px; }
+
+/* Ember: dark with red highlights */
+[data-theme="ember"] { color-scheme:dark; --bg:#140b0c; --panel:#1f1213; --line:#4a2326; --text:#f3e6e6; --dim:#b99a9c; --accent:#ff5252; --accent-fg:#1a0000; --input:#0e0707; --cell:#2e191b; --cell-fld:#251415; --today:#5a2226; --grid-line:#0007; --active:#ffffff; --sel:#ff525244; --hi:#ff525233; --scrim:#000a; --shadow:#000a; --arrow-bg:#000b; --arrow-fg:#ffffff; --now-fill:#ffffff55; --hl-bg:#ff525230; --font:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --radius:8px; }
+
+/* NPR: white page, black type, NPR blue with a touch of red, serif title */
+[data-theme="npr"] { color-scheme:light; --bg:#ffffff; --panel:#f4f4f4; --line:#d4d4d4; --text:#111111; --dim:#595959; --accent:#237bbd; --accent-fg:#ffffff; --input:#ffffff; --cell:#ebebeb; --cell-fld:#f3f3f3; --today:#fbd9d9; --grid-line:#0002; --active:#d62021; --sel:#237bbd33; --hi:#237bbd22; --scrim:#0006; --shadow:#0004; --arrow-bg:#000b; --arrow-fg:#ffffff; --now-fill:#237bbd55; --hl-bg:#237bbd1c; --font:'Helvetica Neue', Helvetica, Arial, sans-serif; --radius:3px; }
+[data-theme="npr"] h1 { font-family:Georgia, 'Times New Roman', serif; font-weight:700; }
+[data-theme="npr"] .app .yr { color:#d62021; font-weight:700; }
+[data-theme="npr"] .app .tabbar button.on { border-top-color:#d62021; }

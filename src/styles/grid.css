@@ -1,0 +1,114 @@
+/* Grid
+   Every rule here is scoped under .grid-view, so it can only affect this screen. */
+
+.grid-view .grid-scroll { overflow:auto; max-height:calc(100vh - 235px); max-height:calc(100dvh - 235px); border:1px solid var(--line); border-radius:8px; }
+.grid-view table.grid { border-collapse:separate; border-spacing:0; font-size:11px; user-select:none; }
+.grid-view .grid th, .grid-view .grid td { border-right:1px solid var(--grid-line); border-bottom:1px solid var(--grid-line); padding:0 3px; height:24px; white-space:nowrap; }
+.grid-view .grid thead th { position:sticky; top:0; background:var(--panel); z-index:5; }
+.grid-view .grid .sticky { position:sticky; z-index:6; background:var(--panel); }
+.grid-view .grid .c0 { left:0; min-width:46px; }
+.grid-view .grid .c1 { left:46px; min-width:36px; }
+.grid-view .grid thead .sticky { z-index:8; }
+.grid-view .grid .cell { min-width:34px; text-align:center; cursor:pointer; background:var(--cell); }
+.grid-view .grid tr.today .sticky { background:var(--today); }
+.grid-view .grid td.notes input { width:360px; padding:1px 3px; border-radius:0; border:0; background:transparent; }
+.grid-view .notes-h { min-width:360px; text-align:left; }
+.grid-view .help { color:var(--dim); font-size:12px; margin-bottom:8px; }
+.grid-view .grid-scroll { outline:none; }
+.grid-view .grid-scroll:focus-visible { border-color:var(--accent); }
+.grid-view .grid-scroll.select-mode { touch-action:none; border-color:var(--accent); }
+.grid-view .grid .cell { position:relative; cursor:cell; scroll-margin-left:96px; scroll-margin-top:28px; scroll-margin-right:16px; scroll-margin-bottom:16px; overflow:visible; }
+.grid-view .grid .cell.fld { min-width:58px; text-align:left; background:var(--cell-fld); }
+.grid-view .grid .cell.notes { min-width:360px; max-width:360px; overflow:hidden; text-overflow:ellipsis; text-align:left; background:var(--cell-fld); }
+.grid-view .fld-h, .grid-view .notes-h { text-align:left; padding:0 4px; }
+.grid-view .cell.active { outline:2px solid var(--active); outline-offset:-2px; z-index:3; }
+.grid-view .cell.insel::after { content:''; position:absolute; inset:0; background:var(--sel); border:0 solid var(--accent); pointer-events:none; }
+.grid-view .cell.insel.st::after { border-top-width:2px; }
+.grid-view .cell.insel.sb::after { border-bottom-width:2px; }
+.grid-view .cell.insel.sl::after { border-left-width:2px; }
+.grid-view .cell.insel.sr::after { border-right-width:2px; }
+.grid-view .cell.fillpre { box-shadow:inset 0 0 0 2px var(--accent); opacity:.8; }
+.grid-view .cell-input { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; padding:0 3px; background:var(--input); color:var(--text); outline:2px solid var(--accent); font-size:12px; z-index:5; min-width:140px; }
+.grid-view .dd-arrow { position:absolute; right:0; top:0; bottom:0; width:13px; background:var(--arrow-bg); color:var(--arrow-fg); font-size:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:4; touch-action:none; }
+.grid-view .fill-handle { position:absolute; right:-4px; bottom:-4px; width:8px; height:8px; background:var(--accent); border:1px solid var(--panel); cursor:crosshair; z-index:6; touch-action:none; }
+
+/* category dropdown */
+.grid-view .dd-back { position:fixed; inset:0; z-index:60; }
+.grid-view .dd { position:fixed; width:272px; max-height:300px; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--accent); border-radius:10px; box-shadow:0 8px 28px var(--shadow); overflow:hidden; }
+.grid-view .dd input { border-radius:0; border:0; border-bottom:1px solid var(--line); padding:9px 10px; }
+.grid-view .dd-list { overflow:auto; }
+.grid-view .dd-item { display:flex; gap:8px; align-items:center; padding:8px 10px; cursor:pointer; }
+.grid-view .dd-item.hi { background:var(--hi); }
+.grid-view .dd-sw { width:14px; height:14px; border-radius:3px; flex:none; }
+.grid-view .dd-item b { min-width:28px; }
+.grid-view .dd-empty { padding:12px; color:var(--dim); }
+@media (max-width: 700px) {
+.grid-view .help { display:none; }
+.grid-view .grid .cell { min-width:40px; height:34px; }
+.grid-view .grid td, .grid-view .grid th { height:34px; }
+.grid-view .dd { left:0 !important; right:0 !important; top:auto !important; bottom:0 !important; width:100%; max-height:62dvh; border-radius:14px 14px 0 0; }
+.grid-view .dd input { font-size:16px; padding:12px; }
+.grid-view .dd-item { padding:13px 12px; } }
+@media (pointer: coarse) {
+.grid-view .fill-handle { width:18px; height:18px; right:-9px; bottom:-9px; border-radius:50%; }
+.grid-view .dd-arrow { width:18px; } }
+
+/* now cell */
+.grid-view .now-fill { position:absolute; left:0; top:0; bottom:0; background:var(--now-fill); border-right:2px solid var(--accent); pointer-events:none; z-index:1; }
+.grid-view .grid .cell.now { box-shadow:inset 0 -3px 0 var(--accent); }
+.grid-view .grid thead th.now-h { background:var(--accent); color:var(--accent-fg); }
+.grid-view .grid tr.today .c0 { box-shadow:inset 3px 0 var(--accent); font-weight:700; }
+.grid-view .grid tr.today .c1 { font-weight:700; }
+
+/* yes/no cells + field editor */
+.grid-view .grid .cell.yn { text-align:center; font-weight:700; }
+.grid-view .grid .cell.yn.yes { background:#1f9d55; color:#fff; }
+.grid-view .grid .cell.yn.no { background:#c0392b; color:#fff; }
+
+/* cell notes */
+.grid-view .cm-mark { position:absolute; top:0; right:0; width:0; height:0; border-style:solid; border-width:0 8px 8px 0; border-color:transparent #f59e0b transparent transparent; pointer-events:none; z-index:2; }
+.grid-view .note-pop { width:300px; padding:10px; gap:8px; }
+.grid-view .note-head { display:flex; flex-direction:column; }
+.grid-view .note-head span { color:var(--dim); font-size:12px; }
+.grid-view .note-pop textarea { resize:vertical; }
+.grid-view .note-actions { display:flex; gap:6px; align-items:center; }
+.grid-view .note-actions .dim { flex:1; font-size:11px; text-align:right; }
+@media (max-width:700px) {
+.grid-view .note-pop { width:100% !important; max-height:70dvh; }
+.grid-view .note-pop textarea { font-size:16px; }
+.grid-view .note-actions .dim { display:none; }
+.grid-view .note-actions button:last-child { margin-left:auto; } }
+.grid-view .note-peek { position:fixed; z-index:45; background:var(--bg); border:1px solid #f59e0b; border-radius:8px; padding:7px 10px; box-shadow:0 6px 20px var(--shadow); white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; pointer-events:none; }
+
+/* days before the start date */
+.grid-view .grid tr.pre td.cell { filter:saturate(.25) brightness(.75); }
+.grid-view .grid tr.pre .sticky { color:var(--dim); }
+
+/* category dropdown: keyboard toggle */
+.grid-view .dd-top { display:flex; border-bottom:1px solid var(--line); }
+.grid-view .dd-top input { border-bottom:0; flex:1; min-width:0; }
+.grid-view .dd-kb { display:none; border-radius:0; border:0; border-left:1px solid var(--line); font-weight:700; padding:0 14px; }
+@media (pointer: coarse) {
+.grid-view .dd-kb { display:block; } }
+
+/* phone: the grid shows one week of rows (7 days + header), and scrolls */
+
+@media (max-width: 700px) {
+.grid-view .grid-scroll { max-height:calc(34px * 8 + 2px); } }
+.grid-view .dd-txt { display:flex; flex-direction:column; min-width:0; }
+.grid-view .dd-desc { color:var(--dim); font-size:11px; line-height:1.25; white-space:normal; }
+
+/* yes / no / neutral */
+.grid-view .grid .cell.yn.neu { background:#7c3aed; color:#fff; }
+.grid-view .grid .cell.yn.yes.flip { background:#c0392b; }
+.grid-view .grid .cell.yn.no.flip { background:#1f9d55; }
+
+/* hidden text box used to hand clipboard keystrokes to the browser (see Grid.jsx) */
+.grid-view .clip-box { position:fixed; top:0; left:0; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none; resize:none; overflow:hidden; }
+
+/* selected cell(s): light up their row (date/day) and column (time) headers, which stay pinned while you scroll */
+.grid-view .grid thead th.hl::after, .grid-view .grid td.sticky.hl::after { content:''; position:absolute; inset:0; background:var(--hl-bg); pointer-events:none; }
+.grid-view .grid thead th.hl, .grid-view .grid td.sticky.hl { color:var(--text); }
+.grid-view .grid thead th.hl-active, .grid-view .grid td.sticky.hl-active { font-weight:700; }
+.grid-view .grid thead th.hl-active { box-shadow:inset 0 -2px 0 var(--accent); }
+.grid-view .grid td.sticky.hl-active.c0 { box-shadow:inset 3px 0 0 var(--accent); }

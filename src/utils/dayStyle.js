@@ -4,7 +4,7 @@ export const DAY_STYLES = [
   ['combo', 'Weekday/weekend + month gradient'],
   ['weekend', 'Weekday / weekend'],
   ['month', 'Month gradient'],
-  ['week', 'One colour per weekday'],
+  ['week', 'One color per weekday'],
   ['plain', 'Plain'],
 ]
 
@@ -12,8 +12,8 @@ const WEEKDAY = 'hsl(0 70% 45% / .55)'
 const WEEKEND = 'hsl(140 60% 38% / .55)'
 const WEEK_HUES = [300, 355, 25, 50, 130, 195, 250]   // Sun..Sat
 
-// Semi-transparent tints (they sit over the panel colour, so they work in light and dark).
-// Returns { date, day } CSS colours, or undefined for "no tint".
+// Semi-transparent tints (they sit over the panel color, so they work in light and dark).
+// Returns { date, day } CSS colors, or undefined for "no tint".
 export function dayColors(iso, style) {
   const d = parseISO(iso)
   const dow = d.getDay()
@@ -31,5 +31,5 @@ export function dayColors(iso, style) {
   }
 }
 
-// Inline style that tints a cell but keeps the opaque panel colour underneath.
+// Inline style that tints a cell but keeps the opaque panel color underneath.
 export const tint = c => (c ? { backgroundImage: `linear-gradient(${c}, ${c})` } : undefined)

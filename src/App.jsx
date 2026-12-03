@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildLookup, sortGenres } from './utils/categories.js'
-import { loadAllDays, loadGenres, saveDay, saveGenres, emptyDay, loadTheme, saveTheme, loadPref, savePref, loadNotes, saveNotes, loadFields, saveFields, loadReflections, saveReflections, loadMetaU, saveMetaU, loadKnown, saveKnown, removeDay, clearAllDays } from './utils/storage.js'
-import { getCell, setCell } from './utils/cells.js'
+import { loadAllDays, loadGenres, saveDay, saveGenres, emptyDay, loadTheme, saveTheme, loadPref, savePref, loadNotes, saveNotes, loadFields, saveFields, loadReflections, saveReflections, loadMetaU, saveMetaU, loadKnown, saveKnown, removeDay, clearAllDays, loadClock, saveClock } from './utils/storage.js'
+import { createClock } from './utils/clock.js'
+import { today } from './utils/time.js'
+import { applyEdit, maxStamp, pruneAll, pruneT, touchCells } from './utils/merge.js'
+import { getCell, withNotesField } from './utils/cells.js'
 import { addEntry, loadLog, redoIndex, saveLog, undoIndex } from './utils/history.js'
 import Grid from './components/Grid.jsx'
 import BlitzTimeline from './components/BlitzTimeline.jsx'
@@ -10,6 +13,9 @@ import Stats from './components/Stats.jsx'
 import YearView from './components/YearView.jsx'
 import Trends from './components/Trends.jsx'
 import Notes from './components/Notes.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import Search from './components/Search.jsx'
+import { isKnownTheme } from './utils/themes.js'
 
 const TABS = [
   ['blitzA', '⚡ Backfill'],
@@ -28,16 +34,18 @@ export default function App() {
   const handlers = useRef({})
   const metaU = useRef(loadMetaU())            // when each synced section was last edited on this device
   const metaVals = useRef({})                  // latest genres / fields / reflections / notes (refreshed every render)
-  const touchMeta = s => { metaU.current = { ...metaU.current, [s]: Date.now() }; saveMetaU(metaU.current); syncRef.current?.queueMeta(s) }
+  const clock = useRef(null)                   // stamps every edit; follows other devices' stamps so a slow clock can't lose an edit
+  if (clock.current === null) clock.current = createClock({ load: loadClock, save: saveClock })
+  const touchMeta = s => { metaU.current = { ...metaU.current, [s]: clock.current.next() }; saveMetaU(metaU.current); syncRef.current?.queueMeta(s) }
   const [cloud, setCloud] = useState({ user: null, status: 'off', error: '', notice: '' })
 
   const [genres, setGenresState] = useState(() => sortGenres(loadGenres()))
-  const [days, setDays] = useState(loadAllDays)
+  const [days, setDays] = useState(() => pruneAll(loadAllDays(), today()))
   const [tab, setTab] = useState(() => (matchMedia('(max-width: 700px)').matches ? 'blitzA' : 'grid'))
-  const [theme, setThemeState] = useState(loadTheme)   // 'dark' | 'light' | 'system'
+  const [theme, setThemeState] = useState(() => { const t = loadTheme(); return isKnownTheme(t) ? t : 'system' })   // 'dark' | 'light' | 'system' | a fun style (utils/themes.js)
   const thisYear = new Date().getFullYear()
-  const [fields, setFieldsState] = useState(loadFields)
-  const setFields = f => { setFieldsState(f); saveFields(f); touchMeta('fields') }
+  const [fields, setFieldsState] = useState(() => withNotesField(loadFields()))
+  const setFields = f => { const g = withNotesField(f); setFieldsState(g); saveFields(g); touchMeta('fields') }
   const [reflections, setReflectionsState] = useState(loadReflections)   // month / week / year reflections
   const setReflection = (key, text) => {
     setReflectionsState(prev => {
@@ -55,6 +63,8 @@ export default function App() {
   const [startDate, setStartDateState] = useState(() => loadPref('start', ''))   // '' = no start date
   const [catKb, setCatKbState] = useState(() => loadPref('catKb', 'number'))   // keyboard for category entry on touch screens
   const setCatKb = v => { setCatKbState(v); savePref('catKb', v) }
+  const [shiftNote, setShiftNoteState] = useState(() => loadPref('shiftNote', 'on') !== 'off')   // Shift+N adds a cell note (a capital N can't start typing while it's on)
+  const setShiftNote = v => { setShiftNoteState(v); savePref('shiftNote', v ? 'on' : 'off') }
   const setStartDate = v => { setStartDateState(v); savePref('start', v) }
   const viewYear = yearSetting === 'auto' ? thisYear : Number(yearSetting)
   const setYearSetting = v => { setYearSettingState(v); savePref('year', v) }
@@ -66,7 +76,8 @@ export default function App() {
     const apply = () => {
       const resolved = theme === 'system' ? (mq.matches ? 'light' : 'dark') : theme
       document.documentElement.dataset.theme = resolved
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f4f4f8' : '#16161a')
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()      // the browser's address bar picks up the style's background
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (resolved === 'light' ? '#f4f4f8' : '#16161a'))
     }
     apply()
     mq.addEventListener('change', apply)
@@ -76,6 +87,25 @@ export default function App() {
 
   const setGenres = g => { setGenresState(g); saveGenres(g); touchMeta('genres') }
   const [jump, setJump] = useState(null)   // { date, col } -> open that cell in the Grid
+  // search: one box for everything (Ctrl/⌘+K). Opening a result sends you to the right tab; `navTick` remounts that tab so it starts where the result is.
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [navTick, setNavTick] = useState(0)
+  const [yearJump, setYearJump] = useState(null)
+  const [notesView, setNotesView] = useState('pad')
+  const [setupPane, setSetupPane] = useState('general')
+  const openResult = o => {
+    setSearchOpen(false)
+    setNavTick(n => n + 1)
+    if (o.type === 'cell') openInGrid(o.date, o.col)
+    else if (o.type === 'year') { setYearJump(o.year); setTab('year') }
+    else if (o.type === 'scratch') { setNotesView('pad'); setTab('notes') }
+    else if (o.type === 'category') { setSetupPane('categories'); setTab('settings') }
+  }
+  useEffect(() => {
+    const onKey = e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(o => !o) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const openInGrid = (date, col) => { setJump({ date, col }); setTab('grid') }
 
   // All edits go through applyCells([{date, col, value}]). Every batch is also written to a saved
@@ -89,17 +119,17 @@ export default function App() {
 
   const applyCells = useCallback((changes, record = true, meta) => {
     const next = { ...daysRef.current }
-    const rec = [], touched = new Set(), now = Date.now()
+    const rec = [], touched = new Set(), stamp = clock.current.next()
     for (const { date, col, value } of changes) {
       const cur = next[date] || emptyDay()
       const old = getCell(cur, col)
       if (old === value) continue
       rec.push({ date, col, old, new: value })
-      next[date] = { ...setCell(cur, col, value), _u: now }
+      next[date] = applyEdit(cur, col, value, stamp)
       touched.add(date)
     }
     if (!rec.length) return []
-    touched.forEach(d => { saveDay(d, next[d]); syncRef.current?.queueDay(d) })
+    touched.forEach(d => { next[d] = pruneT(next[d], d, today()); saveDay(d, next[d]); syncRef.current?.queueDay(d) })
     daysRef.current = next
     setDays(next)
     if (record) pushLog(rec, meta)
@@ -140,7 +170,9 @@ export default function App() {
     let changed = false
     for (const [date, day] of Object.entries(next)) {
       if (!day.slots.some(id => Object.prototype.hasOwnProperty.call(map, id))) continue
-      next[date] = { ...day, slots: day.slots.map(id => (Object.prototype.hasOwnProperty.call(map, id) ? map[id] : id)), _u: Date.now() }
+      const cols = []
+      const slots = day.slots.map((id, i) => { if (Object.prototype.hasOwnProperty.call(map, id)) { cols.push(i); return map[id] } return id })
+      next[date] = touchCells({ ...day, slots }, cols, clock.current.next())
       saveDay(date, next[date])
       syncRef.current?.queueDay(date)
       changed = true
@@ -153,8 +185,8 @@ export default function App() {
   }
   const importDays = incoming => {
     clearLog()                                          // an import rewrites days wholesale, so older history no longer lines up
-    const now = Date.now()
-    for (const [d, v] of Object.entries(incoming)) { incoming[d] = { ...v, _u: now }; saveDay(d, incoming[d]); syncRef.current?.queueDay(d) }
+    const now = clock.current.next()
+    for (const [d, v] of Object.entries(incoming)) { const { _t, ...rest } = v; incoming[d] = { ...rest, _u: now }; saveDay(d, incoming[d]); syncRef.current?.queueDay(d) }
     daysRef.current = { ...daysRef.current, ...incoming }
     setDays(daysRef.current)
   }
@@ -164,9 +196,9 @@ export default function App() {
     if (r && typeof r === 'object') { setReflectionsState(r); saveReflections(r); touchMeta('reflections') }
     if (Array.isArray(f)) setFields(f)
     if (typeof n === 'string') setNotes(n)
-    const now = Date.now()
+    const now = clock.current.next()
     clearAllDays()
-    const fresh = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { ...emptyDay(), ...v, _u: now }]))
+    const fresh = Object.fromEntries(Object.entries(d).map(([k, v]) => { const { _t, ...rest } = { ...emptyDay(), ...v }; return [k, { ...rest, _u: now }] }))
     Object.entries(fresh).forEach(([k, v]) => saveDay(k, v))
     daysRef.current = fresh
     setDays(fresh)
@@ -181,7 +213,9 @@ export default function App() {
     getKnown: () => loadKnown(),
     setKnown: list => saveKnown(list),
     onStatus: (status, error = '') => setCloud(c => (c.status === status && c.error === error ? c : { ...c, status, error })),
+    observe: ts => clock.current.observe(ts),
     applyRemoteDays: incoming => {
+      Object.values(incoming).forEach(v => clock.current.observe(maxStamp(v)))
       Object.entries(incoming).forEach(([d, v]) => saveDay(d, v))
       daysRef.current = { ...daysRef.current, ...incoming }
       setDays(daysRef.current)
@@ -195,7 +229,7 @@ export default function App() {
     applyRemoteMeta: adopt => {
       for (const [section, { value, u }] of Object.entries(adopt)) {
         if (section === 'genres') { const g = sortGenres(value); setGenresState(g); saveGenres(g) }
-        else if (section === 'fields') { setFieldsState(value); saveFields(value) }
+        else if (section === 'fields') { const g = withNotesField(value); setFieldsState(g); saveFields(g) }
         else if (section === 'reflections') { setReflectionsState(value); saveReflections(value) }
         else if (section === 'notes') { setNotesState(value); saveNotes(value) }
         metaU.current = { ...metaU.current, [section]: u }
@@ -212,7 +246,7 @@ export default function App() {
       syncRef.current = m.makeSync({
         getDays: () => h().getDays(), getMeta: () => h().getMeta(), getKnown: () => h().getKnown(), setKnown: l => h().setKnown(l),
         onStatus: (s, e) => h().onStatus(s, e), applyRemoteDays: x => h().applyRemoteDays(x), removeLocalDays: x => h().removeLocalDays(x),
-        applyRemoteMeta: x => h().applyRemoteMeta(x),
+        applyRemoteMeta: x => h().applyRemoteMeta(x), observe: x => h().observe(x),
       })
       unwatch = m.watchAuth(u => {
         setCloud(c => ({ ...c, user: u ? { email: u.email, name: u.displayName, providers: u.providerData.map(p => p.providerId) } : null, error: u ? '' : c.error, notice: '' }))
@@ -247,26 +281,30 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Time Tracker <span className="yr">{viewYear}</span></h1>
-        <nav>
-          {TABS.map(([k, label]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>
-          ))}
-        </nav>
         {cloud.user && <span className={'cloud ' + cloud.status} title={`Cloud sync: ${cloud.status}${cloud.error ? ' (' + cloud.error + ')' : ''}`}>{cloud.status === 'error' ? '⚠' : cloud.status === 'syncing' ? '⟳' : '☁'}</span>}
+        <button className="search-btn" onClick={() => setSearchOpen(true)} title="Search everything (Ctrl/⌘+K)" aria-label="Search">🔍</button>
         <div className="hist">
           <button onClick={undo} disabled={!canUndo} title="Undo">↶</button>
           <button onClick={redo} disabled={!canRedo} title="Redo">↷</button>
         </div>
       </header>
       <main>
+        <ErrorBoundary key={tab} scope="screen">
         {tab === 'blitzA' && <BlitzTimeline {...shared} />}
-        {tab === 'grid' && <Grid {...shared} viewYear={viewYear} dayStyle={dayStyle} catKb={catKb} setCatKb={setCatKb} jump={jump} clearJump={() => setJump(null)} />}
-        {tab === 'year' && <YearView reflections={reflections} setReflection={setReflection} startDate={startDate} viewYear={viewYear} genres={genres} lookup={lookup} days={days} onOpen={openInGrid} />}
+        {tab === 'grid' && <Grid key={'g' + navTick} {...shared} viewYear={viewYear} dayStyle={dayStyle} catKb={catKb} setCatKb={setCatKb} shiftNote={shiftNote} jump={jump} clearJump={() => setJump(null)} />}
+        {tab === 'year' && <YearView key={'y' + navTick} jumpYear={yearJump} fields={fields} reflections={reflections} setReflection={setReflection} startDate={startDate} viewYear={viewYear} genres={genres} lookup={lookup} days={days} onOpen={openInGrid} />}
         {tab === 'stats' && <Stats reflections={reflections} setReflection={setReflection} startDate={startDate} genres={genres} lookup={lookup} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'notes' && <Notes notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={fields} onOpen={openInGrid} />}
+        {tab === 'notes' && <Notes key={'n' + navTick} initialView={notesView} notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={fields} onOpen={openInGrid} />}
         {tab === 'trends' && <Trends startDate={startDate} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'settings' && <Settings emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
+        {tab === 'settings' && <Settings key={'s' + navTick} shiftNote={shiftNote} setShiftNote={setShiftNote} initialPane={setupPane} emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
+        </ErrorBoundary>
       </main>
+      <nav className="tabbar" aria-label="Screens">
+        {TABS.map(([k, label]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </nav>
+      {searchOpen && <Search data={{ days, reflections, notes, genres, fields, lookup }} onOpen={openResult} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }

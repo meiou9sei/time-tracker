@@ -1,0 +1,9 @@
+/* Error screen
+   Every rule here is scoped under .crash, so it can only affect this screen. */
+
+/* error screen */
+.crash { max-width:640px; margin:40px auto; padding:20px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+.crash h2 { margin-bottom:8px; }
+.crash p { color:var(--dim); }
+.crash .btn-row { margin:14px 0; }
+.crash .crash-detail { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; max-height:240px; overflow:auto; background:var(--input); padding:10px; border-radius:8px; user-select:text; }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-// Two-step picker for touch: colour chips with just the genre number, then (once you tap one)
+// Two-step picker for touch: color chips with just the genre number, then (once you tap one)
 // only that genre's categories with a Back button. Picking a category returns to the chips.
 export default function CategoryPicker({ genres, lookup, onPick, recent = [] }) {
   const [open, setOpen] = useState(null)

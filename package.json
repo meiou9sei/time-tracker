@@ -8,10 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "gh-pages -d dist",
-    "ship": "vite build && gh-pages -d dist",
+    "ship": "npm test && vite build && gh-pages -d dist",
     "lockfix": "node scripts/fix-lockfile.mjs",
     "pack": "node scripts/pack.mjs",
-    "release": "sh scripts/release.sh"
+    "release": "sh scripts/release.sh",
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",
@@ -20,7 +21,12 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.0.3",
+    "esbuild": "^0.18.20",
     "gh-pages": "^6.3.0",
+    "jsdom": "^31.0.1",
     "vite": "^4.4.5"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

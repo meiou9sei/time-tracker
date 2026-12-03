@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { addDays, dateRange, dayName, today } from '../utils/time.js'
-import { aggregate, bucketsFor, rangeFor, shiftAnchor } from '../utils/stats.js'
+import { aggregate, bucketsFor, prevRange } from '../utils/stats.js'
 import { monthKey, weekKey, yearKey } from '../utils/reflect.js'
 
 const fmtH = slots => `${Math.round(slots * 5) / 10}h`
@@ -40,8 +40,8 @@ export default function Recap({ mode, anchor, range, genres, lookup, days, field
     const cur = aggregate({ genres, lookup, days, buckets: bucketsFor(mode, range), level: 'genre', floor })
     const curCat = aggregate({ genres, lookup, days, buckets: bucketsFor(mode, range), level: 'category', floor })
     let prev = null, pds = []
-    if (mode !== 'all') {
-      const pr = rangeFor(mode, shiftAnchor(mode, anchor, -1), days, startDate)
+    const pr = prevRange(mode, range, anchor, days, startDate)
+    if (pr) {
       pds = dateRange(pr.start, pr.end)
       prev = aggregate({ genres, lookup, days, buckets: bucketsFor(mode, pr), level: 'genre', floor })
     }
@@ -82,7 +82,7 @@ export default function Recap({ mode, anchor, range, genres, lookup, days, field
       </section>
 
       <section className="card">
-        <h3>Time by genre{prev ? ' · vs previous ' + mode : ''}</h3>
+        <h3>Time by genre{prev ? (mode === 'custom' ? ' · vs the period just before' : ' · vs previous ' + mode) : ''}</h3>
         <div className="ranked recap-rank">
           {keys.map(k => {
             const s = cur.series.find(x => x.key === k), p = prevMap.get(k), m = meta(k)
@@ -130,8 +130,8 @@ export default function Recap({ mode, anchor, range, genres, lookup, days, field
       {(bestDay || worstDay) && (
         <section className="card">
           <h3>Highlights</h3>
-          {bestDay && <div className="hl"><span className="hl-t">Happiest day</span><b>{dayName(bestDay.d).slice(0, 3)} {bestDay.d} · {num(bestDay.n)}</b> {why(bestDay.d) && <span className="dim">— {why(bestDay.d)}</span>}</div>}
-          {worstDay && worstDay.d !== bestDay?.d && <div className="hl"><span className="hl-t">Lowest day</span><b>{dayName(worstDay.d).slice(0, 3)} {worstDay.d} · {num(worstDay.n)}</b> {why(worstDay.d) && <span className="dim">— {why(worstDay.d)}</span>}</div>}
+          {bestDay && <div className="rc-line"><span className="rc-line-t">Happiest day</span><b>{dayName(bestDay.d).slice(0, 3)} {bestDay.d} · {num(bestDay.n)}</b> {why(bestDay.d) && <span className="dim">— {why(bestDay.d)}</span>}</div>}
+          {worstDay && worstDay.d !== bestDay?.d && <div className="rc-line"><span className="rc-line-t">Lowest day</span><b>{dayName(worstDay.d).slice(0, 3)} {worstDay.d} · {num(worstDay.n)}</b> {why(worstDay.d) && <span className="dim">— {why(worstDay.d)}</span>}</div>}
         </section>
       )}
 

@@ -2,7 +2,10 @@
 // Local storage stays the source of truth for the UI; this layer mirrors it to Firestore:
 //   timetracker/{uid}/months/{YYYY-MM}  -> { days: { 'YYYY-MM-DD': { slots, <fieldId>…, _c, _u } } }
 //   timetracker/{uid}/meta/main         -> { genres, fields, reflections, notes, <section>_u … }
-// Each day carries `_u` (when it was last edited); on a conflict the newer `_u` wins, per day.
+// Every cell of a day carries the stamp of its last edit (see merge.js); when the same day differs on two devices the days are
+// merged cell by cell, newer stamp wins, so edits to different cells of one day are both kept.
+
+import { maxStamp, mergeDay, sameDay } from './merge.js'
 
 export const SECTIONS = ['genres', 'fields', 'reflections', 'notes']
 export const monthOf = date => date.slice(0, 7)
@@ -10,15 +13,19 @@ const clone = x => JSON.parse(JSON.stringify(x))      // also drops `undefined`,
 
 const isEmptyDay = d => !d.slots?.some(Boolean) && Object.keys(d).every(k => k === 'slots' || k === '_u')
 
-// Compare local days with the cloud's. `known` = the dates this device has previously seen in the cloud:
-// a known day that is now missing was deleted remotely (e.g. a backup restore on another device), so it is
-// removed here; a day that was never in the cloud is new, so it is uploaded.
+// Compare local days with the cloud's. A day that exists on both sides but differs is merged cell by cell: if the merge
+// differs from what we have we adopt it, and if it differs from what the cloud has we send it. `known` = the dates this
+// device has previously seen in the cloud: a known day that is now missing was deleted remotely (e.g. a backup restore on
+// another device), so it is removed here; a day that was never in the cloud is new, so it is uploaded.
 export function planDays(local, cloud, known = new Set()) {
   const adopt = {}, upload = [], remove = []
   for (const [date, cd] of Object.entries(cloud)) {
     const ld = local[date]
-    if (!ld || (cd._u || 0) > (ld._u || 0)) adopt[date] = cd
-    else if ((ld._u || 0) > (cd._u || 0)) upload.push(date)
+    if (!ld) { adopt[date] = cd; continue }
+    if (sameDay(ld, cd)) continue
+    const m = mergeDay(ld, cd)
+    if (!sameDay(m, ld)) adopt[date] = m
+    if (!sameDay(m, cd)) upload.push(date)
   }
   for (const [date, ld] of Object.entries(local)) {
     if (date in cloud) continue
@@ -40,7 +47,7 @@ export function planMeta(values, u, cloud) {
   return { adopt, upload }
 }
 
-// h: { getDays, getMeta, applyRemoteDays, applyRemoteMeta, removeLocalDays, getKnown, setKnown, onStatus, debounceMs? }
+// h: { getDays, getMeta, applyRemoteDays, applyRemoteMeta, removeLocalDays, getKnown, setKnown, onStatus, observe?, debounceMs? }
 // fb: the Firestore functions { db, collection, doc, onSnapshot, setDoc, deleteDoc }
 export function createSync(h, fb) {
   let uid = null, timer = null, pending = 0
@@ -89,6 +96,9 @@ export function createSync(h, fb) {
       const cloud = {}
       snap.docs.forEach(d => { cloudMonths.add(d.id); Object.assign(cloud, d.data().days || {}) })
       if (snap.metadata.fromCache) return                       // wait for the server's answer before comparing (a stale cache must not overwrite newer cloud data)
+      let seen = 0
+      for (const d of Object.values(cloud)) seen = Math.max(seen, maxStamp(d))
+      h.observe?.(seen)                                         // move our clock past everything we've seen, so our next edit counts as newer
       const { adopt, upload, remove } = planDays(h.getDays(), cloud, new Set(h.getKnown()))
       h.setKnown(Object.keys(cloud))
       if (remove.length) h.removeLocalDays(remove)
@@ -99,7 +109,9 @@ export function createSync(h, fb) {
     unsubs.push(fb.onSnapshot(metaRef(), snap => {
       if (snap.metadata.fromCache) return
       const meta = h.getMeta()
-      const { adopt, upload } = planMeta(meta.values, meta.u, snap.exists() ? snap.data() : {})
+      const cloudMeta = snap.exists() ? snap.data() : {}
+      h.observe?.(Math.max(0, ...SECTIONS.map(x => cloudMeta[x + '_u'] || 0)))
+      const { adopt, upload } = planMeta(meta.values, meta.u, cloudMeta)
       if (Object.keys(adopt).length) h.applyRemoteMeta(adopt)
       upload.forEach(s => metaQ.add(s))
       if (upload.length) schedule()

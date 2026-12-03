@@ -12,6 +12,7 @@ npm run ship     # build + publish dist/ to the gh-pages branch  → https://mei
 ## Cloud sync (Firebase project `timetracker-a1208`)
 
 - Sign in under **Setup → Data & history → Cloud sync** (Google). Sign-in only works on `localhost` and on the Pages address (Firebase → Authentication → Settings → Authorized domains must list `meiou9sei.github.io`).
+- Sync merges a day **cell by cell**: every edit is stamped (`_t` per cell, `_u` per day) by a clock that follows stamps it has seen from your other devices (`src/utils/clock.js`, `merge.js`), so two devices editing different slots of one day keep both edits, and a device with a wrong clock can't lose a newer edit.
 - Data lives at `timetracker/{uid}/months/{YYYY-MM}` (one doc per month holding that month's days) and `timetracker/{uid}/meta/main` (categories, fields, reflections, scratchpad). Each day carries `_u` (last edit time); on a conflict the newer edit wins, per day.
 - Firestore security rule (Firebase console → Firestore → Rules):
 
@@ -43,6 +44,20 @@ npm run ship     # build + publish dist/ to the gh-pages branch  → https://mei
 4. Open `https://meiou9sei.github.io/time-tracker/`.
 
 Later updates: `npm run ship` (and `git push` if you want the source on GitHub too).
+
+## Tests
+
+```bash
+npm test                 # runs every file in tests/ (about 330 checks): the app in a simulated browser (jsdom) plus plain-logic checks
+npm test -- sync keys    # only files whose names contain "sync" or "keys"
+```
+
+`npm run ship` runs the tests first and won't deploy if one fails. Each file prints `OK` / `FAIL` lines; `tests/setup.js` fixes the clock at 15 Dec 2026 14:10 so results don't depend on when you run them.
+A simulated browser can't judge how things *look*, or test Firefox/Safari quirks, so look at changes on a real screen too.
+
+## Styles
+
+`src/styles/` has one file per screen, loaded in order by `index.js`. Every rule in a screen's file starts with that screen's root class (`.grid-view`, `.blitz`, `.settings`, …), so it can't restyle another screen; `base.css` holds the dark and light theme variables and plain elements, `themes.css` the fun styles (each one defines every variable; `tests/themes.test.mjs` checks that and text contrast), `shared.css` the few pieces several screens use. To add a style: add a `[data-theme="name"]` block to `themes.css` and an entry in `src/utils/themes.js`. `tests/styles.test.mjs` fails if a rule is added without its screen's root.
 
 ## Before you commit or copy the project
 

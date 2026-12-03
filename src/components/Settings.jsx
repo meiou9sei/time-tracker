@@ -7,15 +7,10 @@ import { toISO } from '../utils/time.js'
 import { FIELD_TYPES, newFieldId, yesNoOpts } from '../utils/cells.js'
 import { SHORTCUTS } from '../utils/shortcuts.js'
 import { describe } from '../utils/history.js'
+import { download } from '../utils/download.js'
+import { BASIC_THEMES, FUN_THEMES } from '../utils/themes.js'
 import { gradientColor, gradientOf } from '../utils/gradient.js'
 
-function download(name, text, type) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type }))
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
 
 // Number box that commits on blur/Enter, so half-typed numbers never collide with others.
 function errorHint(code) {
@@ -68,7 +63,7 @@ function NumField({ value, onCommit, label, mode = 'numeric' }) {
   )
 }
 
-// Mini month calendar: each day's top = date-column colour, thin bottom bar = day-column colour.
+// Mini month calendar: each day's top = date-column color, thin bottom bar = day-column color.
 function StylePreview({ style }) {
   const n = new Date()
   const y = n.getFullYear(), m = n.getMonth()
@@ -88,9 +83,9 @@ function StylePreview({ style }) {
   )
 }
 
-export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
+export default function Settings({ shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
   const fileRef = useRef()
-  const [pane, setPane] = useState('general')
+  const [pane, setPane] = useState(initialPane || 'general')
   const entries = [...log].reverse()
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
@@ -112,7 +107,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
   const addSub = g => upd(g.id, { subs: [...g.subs, { id: nextSubId(g), name: 'new category' }] })
   const delSub = (g, sid) => {
     const used = Object.values(days).some(d => d.slots.includes(sid))
-    if (used && !confirm(`${sid} is used in logged days. Delete anyway? (those slots keep the id but lose their colour)`)) return
+    if (used && !confirm(`${sid} is used in logged days. Delete anyway? (those slots keep the id but lose their color)`)) return
     upd(g.id, { subs: g.subs.filter(s => s.id !== sid) })
   }
   const addGenre = () => {
@@ -128,7 +123,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
     onRenumber(r.genres, r.map)
   }
 
-  // colour-by-value options for a Number field (red = low, green = high)
+  // color-by-value options for a Number field (red = low, green = high)
   const setGrad = (f, patch) => setFields(fields.map(x => (x.id === f.id ? { ...x, gradient: { ...gradientOf(x), ...patch } } : x)))
   const toggleGrad = f => {
     const g = gradientOf(f)
@@ -146,6 +141,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
   }
   const moveField = (i, d) => { const a = [...fields]; [a[i], a[i + d]] = [a[i + d], a[i]]; setFields(a) }
   const delField = f => {
+    if (f.id === 'notes') return
     const used = Object.values(days).some(d => (d[f.id] ?? '') !== '')
     if (confirm(`Delete the “${f.name}” column?${used ? ' Its logged values stay in your backups but disappear from the app.' : ''}`)) setFields(fields.filter(x => x.id !== f.id))
   }
@@ -181,11 +177,23 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
       <section hidden={pane !== 'general'}>
         <h2>Appearance</h2>
         <div className="btn-row">
-          {[['dark', '🌙 Dark'], ['light', '☀ Light'], ['system', '🖥 System']].map(([k, label]) => (
+          {BASIC_THEMES.map(([k, label]) => (
             <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}>{label}</button>
           ))}
         </div>
         <small>“System” follows your device’s light/dark setting.</small>
+        <h3 className="fun-h">Fun styles</h3>
+        <div className="theme-grid">
+          {FUN_THEMES.map(t => (
+            <button key={t.id} className={'theme-card' + (theme === t.id ? ' on' : '')} onClick={() => setTheme(t.id)} aria-label={`${t.name} style`} aria-pressed={theme === t.id}>
+              <span className="tp" data-theme={t.id}>
+                <span className="tp-top"><b>{t.emoji} {t.name}</b></span>
+                <span className="tp-body"><i className="tp-a" /><i className="tp-b" /><i className="tp-c" /></span>
+              </span>
+              <small>{t.note}</small>
+            </button>
+          ))}
+        </div>
       </section>
 
       <section hidden={pane !== 'general'}>
@@ -195,6 +203,15 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
           <button className={catKb === 'text' ? 'on' : ''} onClick={() => setCatKb('text')}>ABC Full keyboard</button>
         </div>
         <small>What pops up on a phone when you type a category in the Grid. Number keypad is fastest for ids like 8.1; use the full keyboard to search by name. You can also flip it from the 123/ABC button in the category box.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Note shortcut</h2>
+        <label className="check">
+          <input type="checkbox" checked={shiftNote} onChange={e => setShiftNote(e.target.checked)} />
+          Shift+N adds a note to the selected Grid cell
+        </label>
+        <div><small>While this is on, a capital N can’t start typing in a cell (press Enter first, or switch this off). Alt+N (⌥N on a Mac), Shift+F2, right-click and the 💬 Note button always work.</small></div>
       </section>
 
       <section hidden={pane !== 'general'}>
@@ -216,7 +233,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
       </section>
 
       <section hidden={pane !== 'general'}>
-        <h2>Date &amp; day colours</h2>
+        <h2>Date &amp; day colors</h2>
         <div className="style-grid">
           {DAY_STYLES.map(([k, label]) => (
             <button key={k} className={'style-card' + (dayStyle === k ? ' on' : '')} onClick={() => setDayStyle(k)}>
@@ -225,7 +242,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
             </button>
           ))}
         </div>
-        <small>Top of each day = the Date column colour; the thin bar under it = the Day column colour.</small>
+        <small>Top of each day = the Date column color; the thin bar under it = the Day column color.</small>
       </section>
 
       <section hidden={pane !== 'data'}>
@@ -241,16 +258,16 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
 
       <section hidden={pane !== 'fields'}>
         <h2>Day fields</h2>
-        <small>The columns after the time slots. Number fields get a chart in Trends and can be coloured red → green by value between a minimum and maximum you set. Yes/No cells turn green (yes), red (no) or purple (neutral); you can flip the colours or drop the neutral option per field.</small>
+        <small>The columns after the time slots. Number fields get a chart in Trends and can be colored red → green by value between a minimum and maximum you set. Yes/No cells turn green (yes), red (no) or purple (neutral); you can flip the colors or drop the neutral option per field.</small>
         {fields.map((f, i) => (
           <div key={f.id} className="field-edit">
             <input value={f.name} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, name: e.target.value } : x)))} aria-label="field name" />
-            <select value={f.type} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, type: e.target.value } : x)))} aria-label="field type">
+            <select value={f.type} disabled={f.id === 'notes'} title={f.id === 'notes' ? 'Notes is built in, so it stays a Text field' : undefined} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, type: e.target.value } : x)))} aria-label="field type">
               {FIELD_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
             <button disabled={i === 0} onClick={() => moveField(i, -1)} aria-label="move up">↑</button>
             <button disabled={i === fields.length - 1} onClick={() => moveField(i, 1)} aria-label="move down">↓</button>
-            <button onClick={() => delField(f)} aria-label="delete field">🗑</button>
+            <button onClick={() => delField(f)} aria-label="delete field" disabled={f.id === 'notes'} title={f.id === 'notes' ? 'Notes is built in and can’t be removed (you can rename or move it)' : undefined}>🗑</button>
             {f.type === 'text' && (
               <div className="field-grad">
                 <label className="check">
@@ -263,7 +280,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
                       Start from
                       <input type="date" value={f.fillFrom || ''} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, fillFrom: e.target.value } : x)))} aria-label={`${f.name} start date`} />
                     </label>
-                    {f.fillFrom && <button type="button" onClick={() => setFields(fields.map(x => (x.id === f.id ? { ...x, fillFrom: '' } : x)))}>Colour all days</button>}
+                    {f.fillFrom && <button type="button" onClick={() => setFields(fields.map(x => (x.id === f.id ? { ...x, fillFrom: '' } : x)))}>Color all days</button>}
                     <span className="dim fill-note">Days before the start date, and days that haven’t happened yet, never turn red.</span>
                   </>
                 )}
@@ -278,7 +295,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
                     <i className={o.flip ? 'bad' : 'good'}>✓</i><i className={o.flip ? 'good' : 'bad'}>✗</i>{o.neutral && <i className="neu">–</i>}
                   </span>
                   <label className="check"><input type="checkbox" checked={o.neutral} onChange={e => patch({ neutral: e.target.checked })} /> Neutral option (purple)</label>
-                  <label className="check"><input type="checkbox" checked={o.flip} onChange={e => patch({ flip: e.target.checked })} /> Flip colours (yes = red, no = green)</label>
+                  <label className="check"><input type="checkbox" checked={o.flip} onChange={e => patch({ flip: e.target.checked })} /> Flip colors (yes = red, no = green)</label>
                 </div>
               )
             })()}
@@ -286,7 +303,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
               const g = gradientOf(f)
               return (
                 <div className="field-grad">
-                  <label className="check"><input type="checkbox" checked={g.on} onChange={() => toggleGrad(f)} /> Colour cells by value</label>
+                  <label className="check"><input type="checkbox" checked={g.on} onChange={() => toggleGrad(f)} /> Color cells by value</label>
                   {g.on && (
                     <>
                       <span className="grad-bar" style={{ background: `linear-gradient(90deg, ${gradientColor(g.reverse ? 1 : 0)}, ${gradientColor(0.5)}, ${gradientColor(g.reverse ? 0 : 1)})` }} />
@@ -317,7 +334,7 @@ export default function Settings({ emailAuth, cloud, onSignIn, onSignOut, onResy
         {genres.map(g => (
           <div key={g.id} className="genre-card">
             <div className="genre-head">
-              <input type="color" value={g.color} onChange={e => upd(g.id, { color: e.target.value })} aria-label="genre colour" />
+              <input type="color" value={g.color} onChange={e => upd(g.id, { color: e.target.value })} aria-label="genre color" />
               <NumField label={`genre ${g.id} number`} value={g.id} onCommit={v => renum(renumberGenre(genres, g.id, v), `Genre ${v}`)} />
               <input className="name" value={g.name} onChange={e => upd(g.id, { name: e.target.value })} />
               <button onClick={() => delGenre(g)}>🗑</button>

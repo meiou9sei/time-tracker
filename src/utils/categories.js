@@ -1,5 +1,5 @@
 // Genres are numbered groups ("1" creative); categories are sub-items ("1.1").
-// Each genre has ONE base colour; its categories are auto-shaded from it.
+// Each genre has ONE base color; its categories are auto-shaded from it.
 
 const BASE_GENRES = [
   { id: '1', name: 'Creative', color: '#e53935', subs: [['1.1', 'YouTube video work'], ['1.2', 'Blender / arts']] },
@@ -58,7 +58,7 @@ function rgbToHex([r, g, b]) {
 }
 function mix(rgb, target, t) { return rgb.map((v, i) => v + (target[i] - v) * t) }
 
-// Shade i of n: darkest -> lightest around the base colour.
+// Shade i of n: darkest -> lightest around the base color.
 export function shade(base, i, n) {
   const rgb = hexToRgb(base)
   const t = n <= 1 ? 0 : i / (n - 1)        // 0..1
@@ -133,8 +133,8 @@ export function renumberSub(genres, gid, sid, raw) {
   return { genres: sortGenres(out), map, swap: other ? other.name : null }
 }
 
-// ---- colours for new genres ----------------------------------------------------------
-// Distinct starter palette (the top row of the usual colour-picker swatches).
+// ---- colors for new genres ----------------------------------------------------------
+// Distinct starter palette (the top row of the usual color-picker swatches).
 export const PALETTE = ['#ff2600', '#ff9300', '#fffb00', '#00f900', '#00fdff', '#0433ff', '#942192', '#ff40ff', '#aa7942', '#ffffff', '#919191', '#000000']
 
 const dist = (a, b) => { const x = hexToRgb(a), y = hexToRgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
@@ -162,8 +162,8 @@ function similar(a, b) {
   return dh < 22 && Math.abs(x.l - y.l) < 0.3
 }
 
-// First palette colour not already close to an existing genre colour; when the palette
-// is used up, the random colour that is farthest from everything already in use.
+// First palette color not already close to an existing genre color; when the palette
+// is used up, the random color that is farthest from everything already in use.
 export function pickNewColor(genres) {
   const used = genres.map(g => g.color)
   const free = PALETTE.find(c => used.every(u => !similar(c, u)))

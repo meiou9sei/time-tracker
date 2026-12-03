@@ -84,3 +84,6 @@ export function clearAllDays() {
   for (const d of read(INDEX, [])) localStorage.removeItem(dayKey(d))
   localStorage.setItem(INDEX, '[]')
 }
+
+export function loadClock() { return Number(localStorage.getItem('tt:hlc')) || 0 }
+export function saveClock(v) { localStorage.setItem('tt:hlc', String(v)) }

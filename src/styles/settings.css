@@ -1,0 +1,102 @@
+/* Setup
+   Every rule here is scoped under .settings, so it can only affect this screen. */
+
+/* settings */
+.settings section { margin-bottom:24px; }
+.settings h2 { margin-bottom:10px; }
+.settings .genre-card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; }
+.settings .genre-head, .settings .sub-row { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+.settings .genre-head input[type=color] { width:44px; height:34px; padding:0; border:0; background:none; flex:none; }
+.settings .genre-head .name { font-weight:600; }
+.settings .swatch { width:20px; height:20px; border-radius:4px; flex:none; }
+.settings .add { margin-top:4px; color:var(--accent); }
+
+/* settings: numbers */
+.settings .num-in { width:46px; flex:none; text-align:center; font-weight:700; padding:6px 2px; }
+.settings .sub-id { display:flex; align-items:center; gap:2px; flex:none; font-weight:700; }
+.settings .sub-id .num-in { width:42px; font-weight:600; }
+
+/* day color picker */
+.settings .style-grid { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+.settings .style-card { display:flex; flex-direction:column; gap:6px; align-items:flex-start; padding:10px; text-align:left; width:196px; }
+.settings .style-card.on { outline:2px solid var(--accent); }
+.settings .style-card > span { font-size:12px; }
+.settings .mini-cal { display:grid; grid-template-columns:repeat(7, 24px); gap:2px; }
+.settings .mc-day { position:relative; height:24px; font-size:10px; text-align:center; line-height:20px; background:var(--panel); border-radius:3px; overflow:hidden; background-color:var(--cell); }
+.settings .mc-day b { position:absolute; left:0; right:0; bottom:0; height:4px; }
+.settings .field-edit { display:flex; gap:6px; align-items:center; margin:8px 0; flex-wrap:wrap; }
+.settings .field-edit input { flex:1; min-width:140px; }
+.settings .field-edit select { flex:none; }
+
+/* shortcuts */
+.settings .sc-group { margin-top:12px; }
+.settings .sc-group h3 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); margin:0 0 4px; }
+.settings .sc-row { display:grid; grid-template-columns:minmax(150px,260px) 1fr; gap:10px; padding:5px 0; border-bottom:1px solid var(--line); align-items:start; }
+.settings .sc-keys { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.settings .sc-keys em { color:var(--dim); font-style:normal; }
+.settings .sc-what { color:var(--dim); }
+@media (max-width:700px) {
+.settings .sc-row { grid-template-columns:1fr; gap:2px; } }
+
+/* setup sub-tabs + history */
+.settings .subtabs { margin-bottom:14px; flex-wrap:wrap; }
+.settings section[hidden] { display:none; }
+.settings .hist-list { display:flex; flex-direction:column; margin:8px 0; }
+.settings .hist-row { display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+.settings .hist-when { color:var(--dim); font-size:12px; }
+.settings .hist-what { min-width:0; overflow-wrap:anywhere; }
+.settings .hist-what em { color:var(--dim); }
+.settings .hist-row.undone { opacity:.5; }
+.settings .hist-empty { padding:8px 0; }
+@media (max-width:700px) {
+.settings .hist-row { grid-template-columns:1fr auto; }
+.settings .hist-when { grid-column:1 / 3; } }
+.settings .sync-state.synced { color:#22c55e; }
+.settings .sync-state.error { color:#f59e0b; }
+.settings .sync-err { margin-top:8px; padding:8px 10px; border:1px solid #f59e0b; border-radius:8px; }
+
+/* email sign-in */
+.settings .email-form { display:flex; flex-direction:column; gap:8px; max-width:360px; margin:8px 0; }
+.settings .or-line { display:flex; align-items:center; gap:10px; color:var(--dim); font-size:12px; margin:12px 0 4px; }
+.settings .or-line::before, .settings .or-line::after { content:''; flex:1; border-top:1px solid var(--line); }
+.settings .or-line span { flex:none; }
+.settings .sync-note { margin-top:8px; padding:8px 10px; border:1px solid #22c55e; border-radius:8px; }
+.settings .link-email { margin-top:12px; }
+.settings .link-email summary { cursor:pointer; }
+
+/* category descriptions */
+.settings .genre-card > .desc { width:100%; margin-bottom:8px; font-size:13px; }
+.settings .sub-row { flex-wrap:wrap; }
+.settings .sub-row .sub-name { flex:1 1 150px; min-width:0; }
+.settings .sub-row .desc { flex:2 1 220px; min-width:0; font-size:13px; }
+
+/* color-by-value options */
+.settings .field-grad { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:2px 0 8px; }
+.settings .field-grad .check { margin:0; }
+.settings .grad-bar { width:90px; height:10px; border-radius:5px; flex:none; }
+.settings .grad-range { display:flex; align-items:center; gap:6px; }
+.settings .grad-range .num-in { width:56px; }
+.settings .yn-preview { display:flex; gap:3px; }
+.settings .yn-preview i { font-style:normal; font-weight:700; width:26px; height:22px; line-height:22px; text-align:center; border-radius:4px; color:#fff; }
+.settings .yn-preview .good { background:#1f9d55; }
+.settings .yn-preview .bad { background:#c0392b; }
+.settings .yn-preview .neu { background:#7c3aed; }
+.settings .fill-note { font-size:12px; }
+
+/* option rows under a field: undo the "stretch every input" rule of .field-edit */
+.settings .field-edit .field-grad .check { display:inline-flex; align-items:center; gap:8px; margin:0; white-space:nowrap; }
+.settings .field-edit .field-grad input[type=checkbox] { flex:none; width:16px; min-width:0; height:16px; margin:0; padding:0; }
+.settings .field-edit .field-grad .num-in { flex:none; width:56px; min-width:0; }
+.settings .field-edit .field-grad input[type=date] { flex:none; width:auto; min-width:0; }
+.settings .field-edit .field-grad .grad-range { display:inline-flex; }
+
+/* fun style picker: each card previews its style by carrying that style's data-theme */
+.settings .fun-h { margin:14px 0 8px; font-size:13px; color:var(--dim); }
+.settings .theme-grid { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+.settings .theme-card { display:flex; flex-direction:column; align-items:stretch; gap:5px; width:156px; padding:6px; text-align:left; }
+.settings .theme-card.on { outline:2px solid var(--accent); outline-offset:1px; }
+.settings .theme-card .tp { display:block; background:var(--bg); color:var(--text); font-family:var(--font); border:1px solid var(--line); border-radius:var(--radius); padding:8px; }
+.settings .theme-card .tp-top { display:block; margin-bottom:6px; font-size:12px; }
+.settings .theme-card .tp-body { display:flex; gap:4px; background:var(--panel); border-radius:calc(var(--radius) * .6); padding:6px; }
+.settings .theme-card .tp-body i { display:block; flex:1; height:14px; border-radius:calc(var(--radius) * .4); }
+.settings .theme-card .tp-a { background:var(--accent); } .settings .theme-card .tp-b { background:var(--cell); } .settings .theme-card .tp-c { background:var(--today); }

@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Suggested commit message written by npm run pack
+.commit-msg
+
+# test build output
+tests/.out

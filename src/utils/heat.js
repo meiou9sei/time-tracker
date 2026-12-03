@@ -7,7 +7,8 @@ export function yearLayout(dates, rh, mg = 6, top = 16) {
   return { rowY, H: top + dates.length * rh + 12 * mg }
 }
 
-export function paintHeat(g, { dates, rowY, cw, rh, lab, days, lookup, startDate, year, empty, dim, hourStep }) {
+// `match` (optional): a function id -> boolean; logged cells that don't match are drawn very faint so the matching ones stand out.
+export function paintHeat(g, { dates, rowY, cw, rh, lab, days, lookup, startDate, year, empty, dim, hourStep, match = null }) {
   g.font = '10px system-ui, sans-serif'
   g.fillStyle = dim
   g.textBaseline = 'top'
@@ -20,9 +21,10 @@ export function paintHeat(g, { dates, rowY, cw, rh, lab, days, lookup, startDate
       g.textBaseline = 'top'
     }
     const slots = days[date]?.slots
-    g.globalAlpha = startDate && date < startDate ? 0.25 : 1     // days before you started tracking
+    const base = startDate && date < startDate ? 0.25 : 1     // days before you started tracking
     for (let i = 0; i < SLOTS; i++) {
       const id = slots?.[i]
+      g.globalAlpha = id && match && !match(id) ? base * 0.12 : base
       g.fillStyle = id ? (lookup[id]?.color || '#777') : empty
       g.fillRect(lab + i * cw, y, cw - (cw >= 5 ? 1 : 0), rh - 1)
     }

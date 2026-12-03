@@ -39,7 +39,7 @@ function NotePeek({ rect, text }) {
   return <div className="note-peek" style={style}>{text}</div>
 }
 
-export default function Grid({ genres, lookup, days, applyCells, undo, redo, jump, clearJump, viewYear, dayStyle, fields, startDate, reflections = {}, catKb = 'number', setCatKb }) {
+export default function Grid({ genres, lookup, days, applyCells, undo, redo, jump, clearJump, viewYear, dayStyle, fields, startDate, reflections = {}, catKb = 'number', setCatKb, shiftNote = true }) {
   const jump0 = useRef(jump).current
   const mounted = useRef(false)
   const [anchor0] = useState(() => (jump0 ? jump0.date : anchorForYear(viewYear, days, startDate)))
@@ -262,7 +262,8 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
       const c = mk && dc ? (dc < 0 ? 0 : NC - 1) : sel.fc + dc
       moveTo(r, c, e.shiftKey)
     } else if (k === 'Tab') { e.preventDefault(); moveTo(sel.fr, sel.fc + (e.shiftKey ? -1 : 1)) }
-    else if ((k === 'F2' && e.shiftKey) || (mk && e.altKey && k.toLowerCase() === 'm')) { e.preventDefault(); openNote() }
+    // e.code (the physical key) is used for the letter shortcuts because Option+letter types a different character on a Mac
+    else if ((k === 'F2' && e.shiftKey) || (e.altKey && (e.code === 'KeyN' || (mk && e.code === 'KeyM'))) || (shiftNote && e.shiftKey && !mk && !e.altKey && e.code === 'KeyN')) { e.preventDefault(); openNote() }
     else if (k === 'Enter' || k === 'F2') { e.preventDefault(); enter() }
     else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); clearSel() }
     else if (k === 'Home') { e.preventDefault(); moveTo(sel.fr, 0, e.shiftKey) }
@@ -393,13 +394,13 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
           <button className={selectMode ? 'on' : ''} onClick={() => setSelectMode(v => !v)} title="Touch: drag to select cells instead of scrolling">▢ Select</button>
           <button onClick={() => openDd('')}>Set</button>
           <button onClick={() => exportMonth({ year: ym[0], month: ym[1], dates, days, lookup, genres, startDate, reflection: reflections[monthKey(dates[0])] || '' })} title="Save this month as a PNG image">📷</button>
-          <button onClick={() => openNote()} title="Add or edit a note on the selected cell (Shift+F2)">💬 Note</button>
+          <button onClick={() => openNote()} title={`Add or edit a note on the selected cell (${shiftNote ? 'Shift+N' : 'Alt+N'})`}>💬 Note</button>
           <button onClick={doCopy}>Copy</button>
           <button onClick={doPaste}>Paste</button>
           <button onClick={clearSel}>Clear</button>
         </div>
       </div>
-      <div className="help">arrows move · type <b>8.1</b> or a name · Enter/⌄ opens list · Ctrl+C/V/Z · Ctrl+D/R fill · drag the corner square to fill · Shift+F2 or right-click adds a note</div>
+      <div className="help">arrows move · type <b>8.1</b> or a name · Enter/⌄ opens list · Ctrl+C/V/Z · Ctrl+D/R fill · drag the corner square to fill · {shiftNote ? 'Shift+N' : 'Alt+N'} or right-click adds a note</div>
 
 
       <div ref={box} tabIndex={0} className={'grid-scroll' + (selectMode ? ' select-mode' : '')}

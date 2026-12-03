@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import Recap from './Recap.jsx'
+import Patterns from './Patterns.jsx'
 import { exportStats } from '../utils/image.js'
-import { today } from '../utils/time.js'
+import { addDays, dayName, today } from '../utils/time.js'
 import { niceStep, useWidth } from '../utils/chart.js'
-import { MODES, aggregate, anchorForYear, bucketsFor, rangeFor, shiftAnchor } from '../utils/stats.js'
+import { MODES, aggregate, anchorForYear, bucketsFor, chartTitle, kindFor, rangeFor, shiftAnchor } from '../utils/stats.js'
 
 const fmtH = slots => `${Math.round(slots * 5) / 10}h`      // slots are 30 min
 const pct = p => `${Math.round(p * 100)}%`
@@ -102,7 +103,7 @@ function Breakdown({ series, shown, shownKeys, tracked }) {
       </svg>
       <div className="ranked">
         {series.map(s => (
-          <div key={s.key} className={'rank-row' + (hk === kOf(s.key) ? ' hl' : '')} onPointerEnter={() => setHk(kOf(s.key))} onPointerLeave={() => setHk(null)}>
+          <div key={s.key} className={'rank-row' + (hk === kOf(s.key) ? ' is-hot' : '')} onPointerEnter={() => setHk(kOf(s.key))} onPointerLeave={() => setHk(null)}>
             <i className="rk-sw" style={{ background: s.color }} />
             <span className="rk-name">{s.name}</span>
             <span className="rk-bar"><b style={{ width: `${(s.total / max) * 100}%`, background: s.color }} /></span>
@@ -144,7 +145,17 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
   const [view, setView] = useState('charts')
   const [chartRef, chartW] = useWidth()
 
-  const range = useMemo(() => rangeFor(mode, anchor, days, startDate), [mode, anchor, days, startDate])
+  const [custom, setCustom] = useState(null)       // { start, end } for the Custom range; filled in from what you were looking at the first time you pick Custom
+  const range = useMemo(() => rangeFor(mode, anchor, days, startDate, custom), [mode, anchor, days, startDate, custom])
+  const changeMode = m => {
+    if (m === 'custom' && !custom) setCustom({ start: range.start, end: range.end })
+    if (m === 'day' && range.start <= today() && today() <= range.end) setAnchor(today())      // looking at a period that includes today: show today
+    setMode(m)
+  }
+  // keep the custom range in order: moving the start past the end drags the end along, and the other way round
+  const setCustomStart = v => v && setCustom(c => ({ start: v, end: c.end < v ? v : c.end }))
+  const setCustomEnd = v => v && setCustom(c => ({ start: c.start > v ? v : c.start, end: v }))
+  const lastDays = n => setCustom({ start: addDays(today(), -(n - 1)), end: today() })
   const floor = useMemo(() => startDate || Object.keys(days).sort()[0] || '', [days, startDate])   // earliest day that can count as "not logged"
   const agg = useMemo(() => aggregate({ genres, lookup, days, buckets: bucketsFor(mode, range), level, floor }), [genres, lookup, days, mode, range, level, floor])
 
@@ -153,7 +164,8 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
     const bks = bucketsFor(mode, range)
     return agg.buckets.map((b, i) => {
       const rawVals = new Map()
-      for (const d of bks[i].dates) for (const id of days[d]?.slots || []) {
+      const [from, to] = bks[i].slots || [0, 47]                  // an hour bucket covers just its two half-hours
+      for (const d of bks[i].dates) for (const id of (days[d]?.slots || []).slice(from, to + 1)) {
         if (!id) continue
         const c = lookup[id]
         const key = !c ? '?' : level === 'genre' ? c.genreId : id
@@ -167,7 +179,8 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
     <div className="seg">{opts.map(([k, label]) => <button key={k} className={val === k ? 'on' : ''} onClick={() => set(k)}>{label}</button>)}</div>
   )
   const top = agg.series[0]
-  const unit = `Hours per ${mode === 'week' || mode === 'month' ? 'day' : mode === 'year' ? 'month' : 'period'}`
+  const kind = kindFor(mode, range)
+  const unit = chartTitle(kind)
   const saveImage = () => exportStats({
     title: `${range.label} · Time use`, subtitle: `${level === 'genre' ? 'By genre' : 'By category'} · ${agg.daysLogged} days logged`, unit, agg,
     kpis: [
@@ -181,8 +194,24 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
   return (
     <div className="stats">
       <div className="stats-controls">
-        {seg(MODES, mode, setMode)}
-        {mode !== 'all' && (
+        {seg(MODES, mode, changeMode)}
+        {mode === 'day' && (
+          <div className="stepper">
+            <button onClick={() => setAnchor(shiftAnchor(mode, anchor, -1))} aria-label="Previous day">‹</button>
+            <input type="date" className="date-in" value={anchor} onChange={e => e.target.value && setAnchor(e.target.value)} aria-label="Day" />
+            <span className="dim">{dayName(anchor).slice(0, 3)}</span>
+            <button onClick={() => setAnchor(shiftAnchor(mode, anchor, 1))} aria-label="Next day">›</button>
+            <button onClick={() => setAnchor(anchorForYear(viewYear, days, startDate))}>now</button>
+          </div>
+        )}
+        {mode === 'custom' && custom && (
+          <div className="stepper custom-range">
+            <label>From <input type="date" className="date-in" value={custom.start} onChange={e => setCustomStart(e.target.value)} aria-label="From date" /></label>
+            <label>to <input type="date" className="date-in" value={custom.end} onChange={e => setCustomEnd(e.target.value)} aria-label="To date" /></label>
+            <span className="presets">{[7, 30, 90].map(n => <button key={n} onClick={() => lastDays(n)}>last {n} days</button>)}</span>
+          </div>
+        )}
+        {(mode === 'week' || mode === 'month' || mode === 'year') && (
           <div className="stepper">
             <button onClick={() => setAnchor(shiftAnchor(mode, anchor, -1))}>‹</button>
             <b>{range.label}</b>
@@ -191,7 +220,7 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
           </div>
         )}
         {seg([['genre', 'Genres'], ['category', 'Categories']], level, setLevel)}
-        {seg([['charts', 'Charts'], ['recap', 'Recap'], ['table', 'Table']], view, setView)}
+        {seg([['charts', 'Charts'], ['patterns', 'When'], ['recap', 'Recap'], ['table', 'Table']], view, setView)}
         {view === 'charts' && agg.tracked > 0 && <button onClick={saveImage}>📷 Save image</button>}
       </div>
 
@@ -204,12 +233,14 @@ export default function Stats({ genres, lookup, days, viewYear, fields, startDat
 
       {agg.tracked === 0 ? <div className="empty">No time logged in this period.</div> : view === 'table' ? (
         <DataTable series={agg.series} buckets={tableBuckets} />
+      ) : view === 'patterns' ? (
+        <Patterns genres={genres} lookup={lookup} days={days} range={range} />
       ) : view === 'recap' ? (
         <Recap mode={mode} anchor={anchor} range={range} genres={genres} lookup={lookup} days={days} fields={fields} startDate={startDate} floor={floor} reflections={reflections} setReflection={setReflection} />
       ) : (
         <>
           <section className="card">
-            <h3>Hours per {mode === 'week' || mode === 'month' ? 'day' : mode === 'year' ? 'month' : 'period'}</h3>
+            <h3>{unit}</h3>
             <div ref={chartRef}>{chartW > 0 && <StackedColumns buckets={agg.buckets} shown={agg.shown} width={chartW} />}</div>
             <div className="legend">{agg.shown.map(s => <span key={s.key}><i style={{ background: s.color }} />{s.name}</span>)}</div>
           </section>

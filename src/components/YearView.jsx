@@ -4,6 +4,8 @@ import { getCell } from '../utils/cells.js'
 import { paintHeat, yearLayout } from '../utils/heat.js'
 import { mondayOf, monthKey, weekKey, yearKey } from '../utils/reflect.js'
 import { exportYear } from '../utils/image.js'
+import FilterSelect from './FilterSelect.jsx'
+import { filterLabel, makeMatcher } from '../utils/filter.js'
 
 const LAB = 34, LANES = 500
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
@@ -12,10 +14,11 @@ const monthName = (year, m) => new Date(year, m, 1).toLocaleDateString('en-US', 
 // Whole year at a glance: one row per day, one cell per half hour. View-only on purpose (cells
 // are only a few px tall); click one to open it in the Grid. On every screen size, the space to the
 // right holds a reflection box per month and a small note per week.
-export default function YearView({ genres, lookup, days, onOpen, viewYear, startDate, reflections, setReflection }) {
-  const [year, setYear] = useState(viewYear)
+export default function YearView({ genres, lookup, days, onOpen, viewYear, startDate, reflections, setReflection, fields, jumpYear }) {
+  const [year, setYear] = useState(jumpYear ?? viewYear)
   const [hover, setHover] = useState(null)
   const [pin, setPin] = useState(null)
+  const [filter, setFilter] = useState('')       // '' | 'g:3' | 'c:3.1': show only that genre/category
   const [w, setW] = useState(900)
   const outer = useRef(), cv = useRef()
 
@@ -28,6 +31,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
   }, [])
 
   const dates = useMemo(() => dateRange(`${year}-01-01`, `${year}-12-31`), [year])
+  const match = useMemo(() => makeMatcher(filter, lookup), [filter, lookup])
   const wide = w >= LAB + SLOTS * 8 + LANES
   const cw = wide ? clamp(Math.floor((w - LANES - LAB) / SLOTS), 8, 16) : clamp(Math.floor((w - LAB) / SLOTS), 3, 16)
   const rh = wide ? clamp(Math.round(cw * 0.62), 5, 9) : clamp(Math.round(cw * 0.6), 3, 8)
@@ -53,8 +57,8 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
     g.scale(dpr, dpr)
     const css = getComputedStyle(document.documentElement)
     paintHeat(g, { dates, rowY, cw, rh, lab: LAB, days, lookup, startDate, year,
-      empty: css.getPropertyValue('--cell').trim() || '#2a2a32', dim: css.getPropertyValue('--dim').trim() || '#888', hourStep: cw >= 8 ? 3 : 6 })
-  }, [gw, H, dates, rowY, cw, rh, days, lookup, year, startDate])
+      empty: css.getPropertyValue('--cell').trim() || '#2a2a32', dim: css.getPropertyValue('--dim').trim() || '#888', hourStep: cw >= 8 ? 3 : 6, match })
+  }, [gw, H, dates, rowY, cw, rh, days, lookup, year, startDate, match])
 
   const hit = e => {
     const b = cv.current.getBoundingClientRect()
@@ -72,6 +76,14 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
   const cat = id && lookup[id]
   const noteText = cur ? getCell(days[date], '#' + cur.c) : ''
   const R = k => reflections[k] || ''
+  const summary = useMemo(() => {                // hours on the filter vs everything logged this year
+    if (!match) return null
+    let hit = 0, all = 0
+    for (const d of dates) for (const id of days[d]?.slots || []) if (id) { all++; if (match(id)) hit++ }
+    return { hours: hit / 2, pct: all ? hit / all : 0 }
+  }, [match, dates, days])
+  const noteField = fields?.find(f => f.id === 'notes')                       // the built-in daily Notes field
+  const dayText = cur && noteField ? String(days[date]?.[noteField.id] ?? '').trim() : ''
 
   return (
     <div className="yearview" ref={outer}>
@@ -79,7 +91,11 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
         <button onClick={() => { setYear(y => y - 1); setPin(null) }}>‹</button>
         <h2>{year}</h2>
         <button onClick={() => { setYear(y => y + 1); setPin(null) }}>›</button>
-        <button className="tools" onClick={() => exportYear({ year, dates, days, lookup, genres, startDate, reflections })}>📷 Save image</button>
+        <button className="tools" onClick={() => exportYear({ year, dates, days, lookup, genres, startDate, reflections, match, filterText: filter ? filterLabel(filter, genres) : '' })}>📷 Save image</button>
+      </div>
+      <div className="year-filter">
+        <FilterSelect genres={genres} value={filter} onChange={setFilter} />
+        {summary && <span className="year-filter-note"><b>{Math.round(summary.hours * 10) / 10}h</b> on {filterLabel(filter, genres)} in {year} · {Math.round(summary.pct * 100)}% of logged time <button onClick={() => setFilter('')}>clear</button></span>}
       </div>
 
       <details className="year-reflect" open={!!R(yearKey(year))}>
@@ -98,6 +114,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
           ) : <span className="dim">view only · hover or tap a cell, then open it in the Grid to edit</span>}
         </div>
         <div className="yr-l2">{noteText ? `💬 ${noteText}` : ''}</div>
+        <div className="yr-l3" title={dayText || undefined}>{dayText ? `📝 ${dayText}` : ''}</div>
       </div>
 
       {!wide && <div className="year-scroll-hint">Month reflections and week notes are to the right: scroll sideways ⟶</div>}
@@ -130,7 +147,10 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
       </div>
       </div>
 
-      <div className="legend">{genres.map(g => <span key={g.id}><i style={{ background: g.color }} />{g.id} {g.name}</span>)}</div>
+      <div className="legend">{genres.map(g => (
+        <button key={g.id} className={'legend-chip' + (filter === 'g:' + g.id ? ' on' : '')} title="Show only this genre (click again to clear)"
+          onClick={() => setFilter(f => (f === 'g:' + g.id ? '' : 'g:' + g.id))}><i style={{ background: g.color }} />{g.id} {g.name}</button>
+      ))}</div>
     </div>
   )
 }

@@ -8,6 +8,14 @@ export const DEFAULT_FIELDS = [
   { id: 'subs', name: 'Subs', type: 'number' },
   { id: 'notes', name: 'Notes', type: 'text' },
 ]
+// "Notes" (id 'notes') is built in: the day's free-text note. It can be renamed and moved, but not removed or made
+// another type, and it always exists (older setups that deleted it get it back).
+export const NOTES_FIELD_ID = 'notes'
+export function withNotesField(list) {
+  const have = list.some(f => f.id === NOTES_FIELD_ID)
+  const out = have ? list.map(f => (f.id === NOTES_FIELD_ID && f.type !== 'text' ? { ...f, type: 'text' } : f)) : [...list, { id: NOTES_FIELD_ID, name: 'Notes', type: 'text' }]
+  return out
+}
 export const FIELD_TYPES = [['number', 'Number'], ['text', 'Text'], ['yesno', 'Yes / No']]
 
 export const newFieldId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)

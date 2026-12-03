@@ -1,0 +1,67 @@
+/* Stats (charts, Recap, When)
+   Every rule here is scoped under .stats, so it can only affect this screen. */
+
+.stats .stepper { display:flex; gap:6px; align-items:center; }
+.stats .stepper b { min-width:120px; text-align:center; }
+.stats .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-bottom:12px; }
+.stats .kpi { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.stats .kpi span { color:var(--dim); font-size:12px; }
+.stats .kpi strong { font-size:24px; font-weight:600; }
+.stats .kpi .kpi-sm { font-size:15px; margin-top:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stats .ch-hover { fill:var(--hi); }
+.stats .breakdown { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.stats .donut-big { fill:var(--text); font-size:22px; font-weight:600; }
+.stats .donut-sub { fill:var(--dim); font-size:12px; }
+.stats .ranked { flex:1; min-width:260px; display:flex; flex-direction:column; gap:2px; }
+.stats .rank-row { display:grid; grid-template-columns:12px minmax(90px,1.2fr) minmax(60px,2fr) auto; gap:8px; align-items:center; padding:4px 6px; border-radius:6px; }
+.stats .rank-row.is-hot { background:var(--hi); }
+.stats .rk-sw { width:10px; height:10px; border-radius:3px; display:inline-block; }
+.stats .rk-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stats .rk-bar { height:10px; display:block; }
+.stats .rk-bar b { display:block; height:100%; border-radius:0 4px 4px 0; min-width:2px; }
+.stats .rk-val { text-align:right; color:var(--dim); font-size:12px; white-space:nowrap; }
+.stats .rk-val strong { color:var(--text); margin-right:4px; }
+.stats .stat-table { overflow:auto; max-height:calc(100dvh - 260px); border:1px solid var(--line); border-radius:8px; }
+.stats .stat-table table { border-collapse:collapse; font-size:12px; }
+.stats .stat-table th, .stats .stat-table td { padding:4px 8px; white-space:nowrap; border-bottom:1px solid var(--line); text-align:right; }
+.stats .stat-table th:first-child, .stats .stat-table td:first-child { text-align:left; position:sticky; left:0; background:var(--panel); }
+.stats .stat-table thead th { position:sticky; top:0; background:var(--panel); }
+@media (max-width:700px) {
+.stats .rank-row { grid-template-columns:12px 1fr auto; }
+.stats .rk-bar { grid-column:2 / 4; grid-row:2; } }
+
+/* recap */
+.stats .recap-hero { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.stats .recap-hero > div { display:flex; flex-direction:column; gap:2px; }
+.stats .hero { font-size:30px; font-weight:600; }
+.stats .hero small { font-size:16px; color:var(--dim); font-weight:400; }
+.stats .recap-rank .recap-row { grid-template-columns:12px minmax(90px,1.2fr) minmax(60px,2fr) auto 90px; }
+.stats .rk-delta { text-align:right; font-size:12px; white-space:nowrap; }
+.stats .top-cats { display:flex; flex-wrap:wrap; gap:8px 18px; }
+.stats .top-cat { display:flex; gap:6px; align-items:center; }
+.stats .top-cat i { width:10px; height:10px; border-radius:3px; }
+.stats .recap-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.stats .rf { display:flex; flex-direction:column; gap:2px; }
+.stats .rf strong { font-size:22px; font-weight:600; }
+.stats .rf small { font-size:13px; color:var(--dim); font-weight:400; }
+.stats .rc-line { padding:4px 0; }
+.stats .rc-line-t { display:inline-block; min-width:110px; color:var(--dim); }
+.stats .recap textarea { height:auto; }
+@media (max-width:700px) {
+.stats .recap-rank .recap-row { grid-template-columns:12px 1fr auto; }
+.stats .recap-rank .rk-bar { grid-column:2 / 4; grid-row:2; }
+.stats .recap-rank .rk-delta { grid-column:2 / 4; text-align:left; } }
+
+/* when you do things */
+.stats .patterns-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-bottom:10px; }
+.stats .pt-empty { fill:var(--cell); opacity:.55; }
+.stats .pt-cell.on { stroke:var(--text); stroke-width:1.5; }
+.stats .pt-legend { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:11px; color:var(--dim); }
+.stats .pt-legend i { width:90px; height:10px; border-radius:5px; display:inline-block; }
+.stats .pt-note { margin:10px 0 0; font-size:13px; color:var(--dim); }
+.stats .pt-note b { color:var(--text); }
+
+/* day and custom range controls */
+.stats .date-in { width:auto; padding:4px 8px; }
+.stats .custom-range { flex-wrap:wrap; gap:8px 12px; } .stats .custom-range label { display:flex; align-items:center; gap:6px; color:var(--dim); }
+.stats .presets { display:flex; gap:6px; flex-wrap:wrap; } .stats .presets button { padding:3px 9px; font-size:12px; }

@@ -1,0 +1,44 @@
+/* Pieces used by more than one screen */
+
+button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+
+/* grid */
+.grid-toolbar { display:flex; gap:10px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+.btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+
+/* spreadsheet grid */
+.tools { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+
+/* shared */
+.seg { display:flex; }
+.seg button { border-radius:0; margin-left:-1px; }
+.seg button:first-child { border-radius:8px 0 0 8px; margin-left:0; }
+.seg button:last-child { border-radius:0 8px 8px 0; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--dim); }
+.legend span { display:flex; align-items:center; gap:6px; }
+.legend i { width:10px; height:10px; border-radius:3px; flex:none; }
+.dim { color:var(--dim); }
+
+/* stats */
+.stats-controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:calc(var(--radius) * 1.5); padding:12px; margin-bottom:12px; }
+.card h3 { font-size:13px; color:var(--dim); font-weight:600; margin:0 0 8px; }
+.empty { padding:40px; text-align:center; color:var(--dim); }
+.chart-wrap { position:relative; }
+.ch-grid { stroke:var(--line); stroke-width:1; }
+.ch-tick { fill:var(--dim); font-size:10px; }
+.chart-wrap rect:focus { outline:none; }
+.tip { position:absolute; z-index:5; pointer-events:none; width:180px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; box-shadow:0 6px 20px var(--shadow); font-size:12px; }
+.tip-head { display:flex; justify-content:space-between; margin-bottom:4px; color:var(--dim); }
+.tip-head strong { color:var(--text); font-size:13px; }
+.tip-row { display:flex; gap:6px; align-items:center; }
+.tip-row i { width:10px; height:3px; border-radius:2px; flex:none; }
+.tip-row strong { min-width:36px; }
+.tip-row span { color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.check { display:flex; gap:6px; align-items:center; }
+.check input { width:auto; }
+
+/* year filter */
+.filter-select { display:inline-flex; align-items:center; gap:8px; }
+.filter-select span { color:var(--dim); font-size:12px; }
+.filter-select select { max-width:260px; }

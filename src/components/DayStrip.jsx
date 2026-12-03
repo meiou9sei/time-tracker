@@ -3,7 +3,7 @@ import { SLOTS, dayName, shortDate, today } from '../utils/time.js'
 const WINDOW = 6          // phone: show this many half-hour slots (3 hours) either side of where you're filling
 const WIDE = 700          // at least this wide: show the whole day
 
-// The day you're filling in, as a strip of colour cells: what's already logged before and after the slots you're about
+// The day you're filling in, as a strip of color cells: what's already logged before and after the slots you're about
 // to fill. Whole day on a wide screen (two rows: midnight–noon, noon–midnight); on a phone, a window around the fill.
 export default function DayStrip({ date, slots, lookup, run, pending, pickable, nowIdx, width, onPick, nav }) {
   const wide = width >= WIDE

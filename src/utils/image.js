@@ -1,5 +1,5 @@
 // "Save as image": draws a year, a month, or the stats page onto a canvas and downloads a PNG.
-// Colours come from the current theme, so a light-mode export looks light.
+// Colors come from the current theme, so a light-mode export looks light.
 import { SLOTS, dayName } from './time.js'
 import { yearLayout, paintHeat } from './heat.js'
 import { niceStep } from './chart.js'
@@ -77,7 +77,7 @@ export function downloadCanvas(canvas, name) {
 }
 
 // ---- whole year --------------------------------------------------------------------------
-export function exportYear({ year, dates, days, lookup, genres, startDate, reflections = {} }) {
+export function exportYear({ year, dates, days, lookup, genres, startDate, reflections = {}, match = null, filterText = '' }) {
   const t = themeColors(), S = 2, cw = 12, rh = 6, LAB = 34, PAD = 24, LANE = 300
   const { rowY, H } = yearLayout(dates, rh)
   const gw = LAB + SLOTS * cw
@@ -95,13 +95,13 @@ export function exportYear({ year, dates, days, lookup, genres, startDate, refle
   const { c, g } = newCanvas(W, PAD + headH + H + 14 + legend.h + PAD, S, t.bg)
 
   g.textBaseline = 'top'
-  g.fillStyle = t.text; g.font = `600 22px ${SANS}`; g.fillText(`${year} · Time Tracker`, PAD, PAD)
+  g.fillStyle = t.text; g.font = `600 22px ${SANS}`; g.fillText(`${year} · Time Tracker${filterText ? ' · ' + filterText : ''}`, PAD, PAD)
   g.font = `13px ${SANS}`; g.fillStyle = t.text
   noteLines.forEach((l, i) => g.fillText(l, PAD, PAD + 34 + i * 18))
 
   const y0 = PAD + headH
   g.save(); g.translate(PAD, y0)
-  paintHeat(g, { dates, rowY, cw, rh, lab: LAB, days, lookup, startDate, year, empty: t.cell, dim: t.dim, hourStep: 3 })
+  paintHeat(g, { dates, rowY, cw, rh, lab: LAB, days, lookup, startDate, year, empty: t.cell, dim: t.dim, hourStep: 3, match })
   if (hasNotes) {
     g.font = `12px ${SANS}`
     for (const m of months) {

@@ -1,0 +1,26 @@
+/* Theme variables and plain elements (buttons, inputs, …) */
+
+:root, [data-theme="dark"] { color-scheme: dark; --bg:#16161a; --panel:#1f1f26; --line:#33333d; --text:#e8e8ee; --dim:#8a8a99; --accent:#7c9cff; --accent-fg:#000; --input:#12121a; --cell:#2a2a32; --cell-fld:#22222a; --today:#3a3a55; --grid-line:#0006; --active:#fff; --sel:#7c9cff44; --hi:#7c9cff33; --scrim:#000a; --shadow:#000a; --arrow-bg:#000a; --arrow-fg:#fff; --now-fill:#ffffff66; --hl-bg:#7c9cff30; --font:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --radius:8px; }
+[data-theme="light"] { color-scheme: light; --bg:#f4f4f8; --panel:#ffffff; --line:#d4d4de; --text:#1a1a22; --dim:#6a6a7a; --accent:#3d5afe; --accent-fg:#fff; --input:#ffffff; --cell:#e9e9f0; --cell-fld:#f0f0f6; --today:#dcdcf5; --grid-line:#0002; --active:#111; --sel:#3d5afe33; --hi:#3d5afe22; --scrim:#0006; --shadow:#0004; --arrow-bg:#000b; --arrow-fg:#fff; --now-fill:#00000033; --hl-bg:#3d5afe1c; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 var(--font); -webkit-tap-highlight-color:transparent; }
+button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:6px 10px; cursor:pointer; }
+input, textarea { font:inherit; color:inherit; background:var(--input); border:1px solid var(--line); border-radius:calc(var(--radius) * .75); padding:6px; width:100%; }
+h1 { font-size:16px; margin:0; }
+h2 { font-size:15px; margin:0; }
+h3 { margin:0 0 8px; }
+small { color:var(--dim); }
+header { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; padding:8px 12px; background:var(--bg); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+main { padding:10px 12px calc(64px + env(safe-area-inset-bottom, 0px)); }
+button:disabled { opacity:.35; cursor:default; }
+@media (max-width: 700px) {
+main { padding:8px 6px calc(64px + env(safe-area-inset-bottom, 0px)); } }
+select { font:inherit; color:inherit; background:var(--input); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+kbd { font:600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--panel); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 6px; white-space:nowrap; }
+details > summary { cursor:pointer; margin-bottom:6px; }
+mark { background:#f59e0b66; color:inherit; border-radius:2px; }
+
+/* touch screens: 16px text stops the browser zooming in when you focus a text box */
+
+@media (pointer: coarse), (max-width: 700px) {
+input, textarea, select { font-size:16px !important; } }
