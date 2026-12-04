@@ -13,6 +13,7 @@ import Stats from './components/Stats.jsx'
 import YearView from './components/YearView.jsx'
 import Trends from './components/Trends.jsx'
 import Notes from './components/Notes.jsx'
+import release from './release.json'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Search from './components/Search.jsx'
 import { isKnownTheme } from './utils/themes.js'
@@ -280,7 +281,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>Time Tracker <span className="yr">{viewYear}</span></h1>
+        <h1 title={`Release ${release.number} · ${release.name}`}>Time Tracker <span className="yr">{viewYear}</span></h1>
         {cloud.user && <span className={'cloud ' + cloud.status} title={`Cloud sync: ${cloud.status}${cloud.error ? ' (' + cloud.error + ')' : ''}`}>{cloud.status === 'error' ? '⚠' : cloud.status === 'syncing' ? '⟳' : '☁'}</span>}
         <button className="search-btn" onClick={() => setSearchOpen(true)} title="Search everything (Ctrl/⌘+K)" aria-label="Search">🔍</button>
         <div className="hist">

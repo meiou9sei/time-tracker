@@ -36,7 +36,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
   const onKeyDown = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(items.length - 1, h + 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
-    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (items[hi]) onPick(items[hi].id) }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (items[hi]) onPick(items[hi].id, e.key === 'Tab' && e.shiftKey ? -1 : 1) }  // Shift+Tab picks, then moves left
     else if (e.key === 'Escape') { e.preventDefault(); onClose() }
   }
 
@@ -63,7 +63,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
           {items.length === 0 && <div className="dd-empty">no match</div>}
           {items.map((c, i) => (
             <div key={c.id || 'clear'} className={'dd-item' + (i === hi ? ' hi' : '')}
-              onMouseDown={e => e.preventDefault()} onClick={() => onPick(c.id)} onMouseEnter={() => setHi(i)}>
+              onMouseDown={e => e.preventDefault()} onClick={() => onPick(c.id, 1)} onMouseEnter={() => setHi(i)}>
               <span className="dd-sw" style={{ background: c.color }} />
               <span className="dd-txt"><span><b>{c.id}</b> {c.name}</span>{c.desc && <small className="dd-desc">{c.desc}</small>}</span>
             </div>

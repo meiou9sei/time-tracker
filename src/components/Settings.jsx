@@ -10,6 +10,7 @@ import { describe } from '../utils/history.js'
 import { download } from '../utils/download.js'
 import { BASIC_THEMES, FUN_THEMES } from '../utils/themes.js'
 import { gradientColor, gradientOf } from '../utils/gradient.js'
+import release from '../release.json'
 
 
 // Number box that commits on blur/Enter, so half-typed numbers never collide with others.
@@ -243,6 +244,11 @@ export default function Settings({ shiftNote, setShiftNote, initialPane, emailAu
           ))}
         </div>
         <small>Top of each day = the Date column color; the thin bar under it = the Day column color.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>About</h2>
+        <p className="release-line">Time Tracker · <b>Release {release.number} · {release.name}</b></p>
       </section>
 
       <section hidden={pane !== 'data'}>

@@ -128,13 +128,13 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     const r = cellEl(sel.fr, sel.fc)?.getBoundingClientRect() || { left: 20, top: 120, bottom: 140 }
     setDd({ q, anchor: { left: r.left, top: r.top, bottom: r.bottom } })
   }
-  const pickCategory = id => {
+  const pickCategory = (id, dir = 1) => {
     const changes = []
     for (let r = rc.r1; r <= rc.r2; r++)
       for (let c = rc.c1; c <= Math.min(rc.c2, SLOTS - 1); c++) changes.push({ date: dates[r], col: c, value: id })
     applyCells(changes)
     setDd(null)
-    if (single) moveTo(sel.fr, sel.fc + 1)
+    if (single) moveTo(sel.fr, sel.fc + dir)
     focusGrid()
   }
   const startEdit = initial => {

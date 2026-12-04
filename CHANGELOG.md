@@ -7,7 +7,20 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
-## Packed 2026-12-03 18:11
+## Packed 2026-12-04 12:30 — Release 7 · Gnomon
+
+Subject: Release names (time words), shown in Setup and the commit message
+
+- Added: every release now has a name from a list of time words (1 Almanac, 2 Bell, 3 Calends, 4 Dusk, 5 Epoch, 6 Fortnight, 7 Gnomon, …). `npm run pack` picks the next one, puts it in the commit message and the changelog heading; the app shows it in Setup → General → About and when you hover the title.
+
+## Packed 2026-12-04 12:25 — Release 6 · Fortnight
+
+Subject: Year habits heatmap, Shift+Tab fix in the Grid
+
+- Fixed: in the Grid, typing a category in a time slot and pressing Shift+Tab now fills it and moves to the cell on the left (it used to move right).
+- Added: Year tab → **Habits**: your day fields (yes/no, numbers, text) as calendar heatmaps, one strip per field with a square per day (weeks across, Monday to Sunday down). Yes/no is green/red/purple (respecting "flip"), numbers use their red→green gradient or shade the accent by size, text is green when filled in. Hover or tap a square to read it, and open it in the Grid. A picker narrows it to one field; "Time" switches back to the half-hour heatmap.
+
+## Packed 2026-12-03 18:11 — Release 5 · Epoch
 
 Subject: Search, Day/Custom stats, bottom tab bar, new styles, cell-level sync merge, tests and scoped styles
 
@@ -31,7 +44,7 @@ Subject: Search, Day/Custom stats, bottom tab bar, new styles, cell-level sync m
 - Added: Year view's readout bar now also shows the hovered/tapped day's Notes text.
 - Changed: "Notes" is now a built-in day field: you can rename and move it, but not delete it or change its type (it's added back if it was missing), so daily notes are always available.
 
-## Packed 2026-12-01 00:38
+## Packed 2026-12-01 00:38 — Release 4 · Dusk
 
 Subject: Backfill fill-point moves, new field colors, Year notes on phones
 
@@ -53,17 +66,17 @@ Subject: Backfill fill-point moves, new field colors, Year notes on phones
 - Added: Number fields can color their cells red → green by value (min and max you choose, with a "low is good" reverse option). Happiness is on by default for 1–10. Set it per field in Setup → Day fields.
 - Added: optional descriptions for every genre and category (Setup → Categories). They show next to each category in the category picker and the Backfill buttons. New installs start with the definitions you wrote for 0.1–0.4, 8.3 and the genres; an existing setup gets them via a "Fill in my starter descriptions" button.
 
-## Packed 2026-11-30 19:02
+## Packed 2026-11-30 19:02 — Release 3 · Calends
 
 - Fixed: the Stats page crashed (blank screen) when there was no data, or when the current period had none. The chart-width helper now copes with a chart that isn't on screen yet.
 - Fixed: `npm run release` now sets the upstream branch (`git push -u origin HEAD`), so a freshly re-linked folder can push.
 - Added: this changelog. `npm run pack` prints a suggested commit message from the Unreleased entries and rolls them into a "Packed" section; `npm run release` with no message uses it automatically.
 
-## Packed 2026-11-30 (email sign-in)
+## Packed 2026-11-30 (email sign-in) — Release 2 · Bell
 
 - Added: sign in with email and password (plus create account, forgot password, and "Add email sign-in" for Google accounts).
 
-## Packed 2026-11-30 (deploy setup)
+## Packed 2026-11-30 (deploy setup) — Release 1 · Almanac
 
 - Added: cloud sync with Firebase (Google sign-in; days, notes, categories, fields, reflections), GitHub Pages deploy under `/time-tracker/`, `npm run pack` / `npm run release`, `npm run lockfix`.
 - Fixed: package-lock.json now points at the public npm registry instead of a private mirror.

@@ -55,3 +55,23 @@
 .yearview .legend-chip { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; font-size:12px; color:var(--dim); }
 .yearview .legend-chip i { width:10px; height:10px; border-radius:3px; flex:none; }
 .yearview .legend-chip.on { outline:2px solid var(--accent); color:var(--text); }
+
+/* year view: Time | Habits switch and the habits calendar heatmap */
+.yearview .year-views { display:inline-flex; margin-left:8px; }
+.yearview .year-views button { border-radius:0; }
+.yearview .year-views button:first-child { border-radius:var(--radius) 0 0 var(--radius); }
+.yearview .year-views button:last-child { border-radius:0 var(--radius) var(--radius) 0; margin-left:-1px; }
+.yearview .year-views button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.yearview .habit-heat { --hs:13px; }
+.yearview .habit-pick { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:8px; }
+.yearview .habit-read { min-height:30px; display:flex; align-items:center; gap:8px; font-size:13px; }
+.yearview .habit-scroll { overflow-x:auto; padding-bottom:8px; }
+.yearview .habit-scroll > * { width:max-content; }
+.yearview .habit-months { display:grid; gap:2px; font-size:10px; color:var(--dim); height:14px; }
+.yearview .habit-strip h4 { margin:10px 0 4px; font-size:13px; }
+.yearview .habit-strip h4 small { margin-left:8px; font-weight:400; }
+.yearview .habit-grid { display:grid; grid-template-rows:repeat(7, var(--hs)); gap:2px; }
+.yearview .habit-grid .hd { display:block; width:var(--hs); height:var(--hs); background:var(--cell); border-radius:2px; cursor:crosshair; }
+.yearview .habit-grid .hd.sel { outline:2px solid var(--active); }
+@media (max-width:700px) {
+.yearview .habit-heat { --hs:11px; } }

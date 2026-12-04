@@ -4,6 +4,7 @@ import { getCell } from '../utils/cells.js'
 import { paintHeat, yearLayout } from '../utils/heat.js'
 import { mondayOf, monthKey, weekKey, yearKey } from '../utils/reflect.js'
 import { exportYear } from '../utils/image.js'
+import HabitHeat from './HabitHeat.jsx'
 import FilterSelect from './FilterSelect.jsx'
 import { filterLabel, makeMatcher } from '../utils/filter.js'
 
@@ -18,6 +19,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
   const [year, setYear] = useState(jumpYear ?? viewYear)
   const [hover, setHover] = useState(null)
   const [pin, setPin] = useState(null)
+  const [view, setView] = useState('time')     // 'time' (the half-hour heatmap) | 'habits' (day fields as calendar heatmaps)
   const [filter, setFilter] = useState('')       // '' | 'g:3' | 'c:3.1': show only that genre/category
   const [w, setW] = useState(900)
   const outer = useRef(), cv = useRef()
@@ -52,13 +54,14 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
 
   useEffect(() => {
     const c = cv.current, dpr = window.devicePixelRatio || 1
+    if (!c) return                              // on the Habits view there's no canvas
     c.width = gw * dpr; c.height = H * dpr
     const g = c.getContext('2d')
     g.scale(dpr, dpr)
     const css = getComputedStyle(document.documentElement)
     paintHeat(g, { dates, rowY, cw, rh, lab: LAB, days, lookup, startDate, year,
       empty: css.getPropertyValue('--cell').trim() || '#2a2a32', dim: css.getPropertyValue('--dim').trim() || '#888', hourStep: cw >= 8 ? 3 : 6, match })
-  }, [gw, H, dates, rowY, cw, rh, days, lookup, year, startDate, match])
+  }, [gw, H, dates, rowY, cw, rh, days, lookup, year, startDate, match, view])
 
   const hit = e => {
     const b = cv.current.getBoundingClientRect()
@@ -91,18 +94,25 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
         <button onClick={() => { setYear(y => y - 1); setPin(null) }}>‹</button>
         <h2>{year}</h2>
         <button onClick={() => { setYear(y => y + 1); setPin(null) }}>›</button>
-        <button className="tools" onClick={() => exportYear({ year, dates, days, lookup, genres, startDate, reflections, match, filterText: filter ? filterLabel(filter, genres) : '' })}>📷 Save image</button>
+        <span className="year-views" role="group" aria-label="Show">
+          <button className={view === 'time' ? 'on' : ''} onClick={() => setView('time')}>Time</button>
+          <button className={view === 'habits' ? 'on' : ''} onClick={() => setView('habits')}>Habits</button>
+        </span>
+        {view === 'time' && <button className="tools" onClick={() => exportYear({ year, dates, days, lookup, genres, startDate, reflections, match, filterText: filter ? filterLabel(filter, genres) : '' })}>📷 Save image</button>}
       </div>
-      <div className="year-filter">
+      {view === 'time' && <div className="year-filter">
         <FilterSelect genres={genres} value={filter} onChange={setFilter} />
         {summary && <span className="year-filter-note"><b>{Math.round(summary.hours * 10) / 10}h</b> on {filterLabel(filter, genres)} in {year} · {Math.round(summary.pct * 100)}% of logged time <button onClick={() => setFilter('')}>clear</button></span>}
-      </div>
+      </div>}
 
       <details className="year-reflect" open={!!R(yearKey(year))}>
         <summary>Year reflection {R(yearKey(year)) && '✎'}</summary>
         <textarea rows={3} value={R(yearKey(year))} onChange={e => setReflection(yearKey(year), e.target.value)} placeholder={`How was ${year} overall?`} />
       </details>
 
+      {view === 'habits' && <HabitHeat year={year} dates={dates} days={days} fields={fields || []} startDate={startDate} onOpen={date => onOpen(date, 0)} />}
+
+      {view === 'time' && <>
       <div className="year-read">
         <div className="yr-l1">
           {cur ? (
@@ -151,6 +161,7 @@ export default function YearView({ genres, lookup, days, onOpen, viewYear, start
         <button key={g.id} className={'legend-chip' + (filter === 'g:' + g.id ? ' on' : '')} title="Show only this genre (click again to clear)"
           onClick={() => setFilter(f => (f === 'g:' + g.id ? '' : 'g:' + g.id))}><i style={{ background: g.color }} />{g.id} {g.name}</button>
       ))}</div>
+      </>}
     </div>
   )
 }
