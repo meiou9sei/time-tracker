@@ -7,6 +7,12 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-05 20:16 — Dawn 1.8
+
+Subject: Home-screen icon and iOS app tags
+
+- Added: a proper home-screen icon (PNG, 180px) and iOS web-app tags, so "Add to Home Screen" on an iPhone shows the colored-squares icon and opens it as an app. Delete the old shortcut and add it again to pick it up.
+
 ## Packed 2026-12-05 19:30 — Dawn 1.7
 
 Subject: Settings rename, Changelog tab, phone keyboard fixes, macOS-style release names

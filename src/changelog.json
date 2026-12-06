@@ -1,6 +1,21 @@
 [
  {
   "major": 1,
+  "minor": 8,
+  "name": "Dawn",
+  "version": "1.8",
+  "date": "2026-12-05",
+  "label": "",
+  "subject": "Home-screen icon and iOS app tags",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "a proper home-screen icon (PNG, 180px) and iOS web-app tags, so \"Add to Home Screen\" on an iPhone shows the colored-squares icon and opens it as an app. Delete the old shortcut and add it again to pick it up."
+   }
+  ]
+ },
+ {
+  "major": 1,
   "minor": 7,
   "name": "Dawn",
   "version": "1.7",
