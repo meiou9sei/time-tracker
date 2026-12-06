@@ -1,6 +1,6 @@
 # Time Tracker
 
-Log your day in 30-minute slots. React 18 + Vite; data is kept on the device (localStorage) and, once signed in, mirrored to Firebase (Firestore) so your phone and desktop share it. In-app shortcuts are listed in **Setup → Shortcuts**.
+Log your day in 30-minute slots. React 18 + Vite; data is kept on the device (localStorage) and, once signed in, mirrored to Firebase (Firestore) so your phone and desktop share it. In-app shortcuts are listed in **Settings → Shortcuts**.
 
 ```bash
 npm install
@@ -11,7 +11,7 @@ npm run ship     # build + publish dist/ to the gh-pages branch  → https://mei
 
 ## Cloud sync (Firebase project `timetracker-a1208`)
 
-- Sign in under **Setup → Data & history → Cloud sync** (Google). Sign-in only works on `localhost` and on the Pages address (Firebase → Authentication → Settings → Authorized domains must list `meiou9sei.github.io`).
+- Sign in under **Settings → Data & history → Cloud sync** (Google). Sign-in only works on `localhost` and on the Pages address (Firebase → Authentication → Settings → Authorized domains must list `meiou9sei.github.io`).
 - Sync merges a day **cell by cell**: every edit is stamped (`_t` per cell, `_u` per day) by a clock that follows stamps it has seen from your other devices (`src/utils/clock.js`, `merge.js`), so two devices editing different slots of one day keep both edits, and a device with a wrong clock can't lose a newer edit.
 - Data lives at `timetracker/{uid}/months/{YYYY-MM}` (one doc per month holding that month's days) and `timetracker/{uid}/meta/main` (categories, fields, reflections, scratchpad). Each day carries `_u` (last edit time); on a conflict the newer edit wins, per day.
 - Firestore security rule (Firebase console → Firestore → Rules):
@@ -87,4 +87,4 @@ Files deleted on the work Mac aren't removed by `unzip -o`; delete them by hand 
 
 - All cell edits go through `applyCells` in `App.jsx` (undo history, edit log, cloud queue all hang off it).
 - Anything that adds a new synced piece of state must stamp it with `touchMeta('<section>')` and be handled in `applyRemoteMeta`.
-- When adding a keybinding, add it to `src/utils/shortcuts.js` so it shows in Setup.
+- When adding a keybinding, add it to `src/utils/shortcuts.js` so it shows in Settings.

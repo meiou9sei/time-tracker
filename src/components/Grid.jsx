@@ -102,6 +102,23 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
   const addChange = (arr, r, c, raw) => { const ch = change(r, c, raw); if (ch) arr.push(ch) }
   const focusGrid = () => box.current?.focus({ preventScroll: true })
   const cellEl = (r, c) => box.current?.querySelector(`td[data-r="${r}"][data-c="${c}"]`)
+  // Phone: while you type (category list or a field), keep the cell you're editing visible above the sheet / on-screen keyboard
+  useEffect(() => {
+    if (!(dd || edit) || !window.matchMedia?.('(max-width: 700px)').matches) return
+    const v = window.visualViewport
+    const reveal = () => {
+      const el = cellEl(sel.fr, sel.fc)
+      if (!el) return
+      const r = el.getBoundingClientRect(), sheet = document.querySelector('.grid-view .dd')
+      const vTop = v?.offsetTop || 0, vH = v?.height || window.innerHeight
+      const bottom = sheet ? sheet.getBoundingClientRect().top - 8 : vTop + vH - 8
+      const top = vTop + 56                                          // below the sticky title bar
+      if (r.bottom > bottom || r.top < top) window.scrollBy(0, r.top - (top + Math.max(0, bottom - top - r.height) / 2))
+    }
+    const timers = [setTimeout(reveal, 30), setTimeout(reveal, 350)]
+    v?.addEventListener('resize', reveal)
+    return () => { timers.forEach(clearTimeout); v?.removeEventListener('resize', reveal) }
+  }, [dd, edit != null, sel.fr, sel.fc])
 
   useEffect(() => { clearJump?.() }, [])   // eslint-disable-line
   useEffect(() => {
@@ -385,7 +402,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
   const title = new Date(ym[0], ym[1], 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
   return (
-    <div className="grid-view">
+    <div className={'grid-view' + (dd || edit ? ' typing' : '')}>
       <div className="grid-toolbar">
         <button onClick={() => stepMonth(-1)}>‹</button>
         <h2>{title}</h2>

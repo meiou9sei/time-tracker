@@ -6,7 +6,7 @@
 import { execSync } from 'node:child_process'
 import { basename, dirname, resolve } from 'node:path'
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
-import { nameFor } from './release-names.mjs'
+import { labelOf, nameFor } from './release-names.mjs'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
 const parent = dirname(root), name = basename(root)
@@ -26,9 +26,10 @@ let release = JSON.parse(readFileSync(releasePath, 'utf8'))
 let fresh = entries.length > 0
 if (fresh) {
   const stamp = new Date().toLocaleString('sv-SE').slice(0, 16)
-  release = { number: release.number + 1, name: nameFor(release.number + 1) }       // every pack with new changes is the next release
+  // every pack with new changes is the next minor release (Dawn 1.6 -> 1.7); `--major` starts the next named major (Dawn 1.x -> Sunrise 2.0)
+  release = process.argv.includes('--major') ? { major: release.major + 1, minor: 0, name: nameFor(release.major + 1) } : { ...release, minor: release.minor + 1 }
   writeFileSync(releasePath, JSON.stringify(release) + '\n')
-  log = log.replace(/## Unreleased\n[\s\S]*?(?=\n## |$)/, `## Unreleased\n\n(nothing yet)\n\n## Packed ${stamp} — Release ${release.number} · ${release.name}\n\n${subjectLine ? `Subject: ${subjectLine}\n\n` : ''}${entries.join('\n')}\n`)
+  log = log.replace(/## Unreleased\n[\s\S]*?(?=\n## |$)/, `## Unreleased\n\n(nothing yet)\n\n## Packed ${stamp} — ${labelOf(release)}\n\n${subjectLine ? `Subject: ${subjectLine}\n\n` : ''}${entries.join('\n')}\n`)
   writeFileSync(logPath, log)
 } else {                                               // nothing new since the last pack: reuse the most recent packed entries
   const last = log.match(/## Packed [^\n]*\n([\s\S]*?)(?=\n## |$)/)
@@ -39,15 +40,17 @@ const clean = e => e.replace(/^- /, '')
 let subject = subjectLine || (entries.length ? clean(entries[0]) : 'Update')
 if (subject.length > 72) subject = subject.slice(0, 69).replace(/\s+\S*$/, '') + '…'
 if (!subjectLine && entries.length > 1) subject += ` (+${entries.length - 1} more)`
-subject = `${release.name} · ${subject}`
+subject = `${labelOf(release)} · ${subject}`
 const message = entries.length > 1 ? `${subject}\n\n${entries.join('\n')}\n` : `${subject}\n`
 writeFileSync(resolve(root, '.commit-msg'), message)
+
+execSync('node scripts/build-changelog.mjs', { cwd: root, stdio: 'inherit' })       // the app lists past releases in Settings → Changelog
 
 // ---- zip
 execSync(`rm -f time-tracker.zip && zip -rq time-tracker.zip "${name}" -x "*/node_modules/*" "*/dist/*" "*/.git/*" "*.DS_Store"`, { cwd: parent, stdio: 'inherit' })
 const kb = Math.round(statSync(resolve(parent, 'time-tracker.zip')).size / 1024)
 console.log(`\nCreated ${resolve(parent, 'time-tracker.zip')} (${kb} KB)`)
-console.log(`\nRelease ${release.number} · ${release.name}`)
+console.log(`\n${labelOf(release)}`)
 console.log(fresh ? '\nCommit message for this zip (also saved in the zip as .commit-msg):' : '\nNothing new since the last pack. Reusing the last commit message:')
 console.log('────────────────────────────────────────\n' + message + '────────────────────────────────────────')
 console.log(`Send the zip to the other Mac, then there:\n  unzip -o time-tracker.zip -d ~/Code && cd ~/Code/${name} && npm run release\n(or  npm run release -- "your own message"  to override it)`)

@@ -7,6 +7,17 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
   const [hi, setHi] = useState(0)
   const inputRef = useRef()
   const listRef = useRef()
+  const picked = useRef(false), blurTimer = useRef()
+  const [kb, setKb] = useState(null)             // phone: how much of the screen the on-screen keyboard covers, so the sheet sits above it
+  const pick = (id, dir) => { picked.current = true; clearTimeout(blurTimer.current); onPick(id, dir) }
+  useEffect(() => () => clearTimeout(blurTimer.current), [])
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!v) return
+    const f = () => setKb({ gap: Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)), h: Math.round(v.height) })
+    f(); v.addEventListener('resize', f); v.addEventListener('scroll', f)
+    return () => { v.removeEventListener('resize', f); v.removeEventListener('scroll', f) }
+  }, [])
 
   const items = useMemo(() => {
     const all = genres.flatMap(g => g.subs.map(s => lookup[s.id])).filter(Boolean)
@@ -33,10 +44,23 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
   useEffect(() => { setHi(0) }, [q])
   useEffect(() => { listRef.current?.children[hi]?.scrollIntoView({ block: 'nearest' }) }, [hi])
 
+  // The "Done" button on a phone keyboard just closes the keyboard (no Enter key), so when the box loses focus with exactly a
+  // category typed (like 3.5), fill it. Waits a moment so a tap on a list row (or the 123/ABC button) wins.
+  const onBlur = () => {
+    const t = q.trim().toLowerCase()
+    if (!t || picked.current) return
+    clearTimeout(blurTimer.current)
+    blurTimer.current = setTimeout(() => {
+      if (picked.current || document.activeElement === inputRef.current) return
+      const c = items.find(x => x.id && x.id.toLowerCase() === t)
+      if (c) pick(c.id, 1)
+    }, 150)
+  }
+
   const onKeyDown = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(items.length - 1, h + 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
-    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (items[hi]) onPick(items[hi].id, e.key === 'Tab' && e.shiftKey ? -1 : 1) }  // Shift+Tab picks, then moves left
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (items[hi]) pick(items[hi].id, e.key === 'Tab' && e.shiftKey ? -1 : 1) }  // Shift+Tab picks, then moves left
     else if (e.key === 'Escape') { e.preventDefault(); onClose() }
   }
 
@@ -48,9 +72,9 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
 
   return (
     <div className="dd-back" onPointerDown={onClose}>
-      <div className="dd" style={style} onPointerDown={e => e.stopPropagation()}>
+      <div className="dd" style={kb ? { ...style, '--kb': kb.gap + 'px', '--vvh': kb.h + 'px' } : style} onPointerDown={e => e.stopPropagation()}>
         <div className="dd-top">
-          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown}
+          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown} onBlur={onBlur} enterKeyHint="done"
             inputMode={numeric ? 'decimal' : 'text'} placeholder={numeric ? 'type 8.1…' : 'type 8.1, or a name…'} autoComplete="off" spellCheck={false} />
           {onToggleKeyboard && (
             <button className="dd-kb" onMouseDown={e => e.preventDefault()} title="Switch between number keypad and full keyboard"
@@ -63,7 +87,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
           {items.length === 0 && <div className="dd-empty">no match</div>}
           {items.map((c, i) => (
             <div key={c.id || 'clear'} className={'dd-item' + (i === hi ? ' hi' : '')}
-              onMouseDown={e => e.preventDefault()} onClick={() => onPick(c.id, 1)} onMouseEnter={() => setHi(i)}>
+              onMouseDown={e => e.preventDefault()} onClick={() => pick(c.id, 1)} onMouseEnter={() => setHi(i)}>
               <span className="dd-sw" style={{ background: c.color }} />
               <span className="dd-txt"><span><b>{c.id}</b> {c.name}</span>{c.desc && <small className="dd-desc">{c.desc}</small>}</span>
             </div>

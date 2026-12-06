@@ -26,7 +26,7 @@ const cfg = () => JSON.parse(w.localStorage.getItem('tt:fields')).find(f => f.id
 let fails = 0
 const ok = (n, c, extra = '') => { console.log(c ? 'OK  ' : 'FAIL', n, extra); if (!c) fails++ }
 await act(async () => { root.render(<App />) })
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 const row = name => [...host.querySelectorAll('.field-edit')].find(r => r.querySelector('input[aria-label="field name"]').value === name)
 
 // --- spacing: the checkboxes/boxes must NOT be stretched by ".field-edit input"
@@ -49,13 +49,13 @@ ok('yesterday (empty, before start) is NOT red', !isRed(bg(Y1)), JSON.stringify(
 ok('the day before (empty) is NOT red', !isRed(bg(Y2)))
 ok('an old day WITH text is still green', isGreen(bg(Y3)), bg(Y3))
 ok('today (empty, on the start date) IS red', isRed(bg(TODAY)))
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 await setVal(dateInput(), Y2)
 ok('moving the start date back saved', cfg().fillFrom === Y2)
 await click(btn('▦ Grid'))
 ok('start = 2 days ago: yesterday now red, 2 days ago red', isRed(bg(Y1)) && isRed(bg(Y2)))
 ok('…but 3 days ago (has text) stays green', isGreen(bg(Y3)))
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 await click(btn('Color all days'))
 ok('"Color all days" clears the start date', (cfg().fillFrom || '') === '' && !dateInput()?.value)
 console.log(errors.length ? 'window errors: ' + errors.join(' | ') : 'no uncaught window errors')

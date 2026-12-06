@@ -1,5 +1,5 @@
 // Color a Number field's cell by its value: red (low) → green (high), between a min and a max you choose.
-// Happiness defaults to on with 1–10; every other Number field is off until you turn it on in Setup.
+// Happiness defaults to on with 1–10; every other Number field is off until you turn it on in Settings.
 import { textOn } from './categories.js'
 
 export function gradientOf(field) {

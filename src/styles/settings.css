@@ -1,4 +1,4 @@
-/* Setup
+/* Settings
    Every rule here is scoped under .settings, so it can only affect this screen. */
 
 /* settings */
@@ -100,3 +100,14 @@
 .settings .theme-card .tp-body { display:flex; gap:4px; background:var(--panel); border-radius:calc(var(--radius) * .6); padding:6px; }
 .settings .theme-card .tp-body i { display:block; flex:1; height:14px; border-radius:calc(var(--radius) * .4); }
 .settings .theme-card .tp-a { background:var(--accent); } .settings .theme-card .tp-b { background:var(--cell); } .settings .theme-card .tp-c { background:var(--today); }
+
+/* changelog pane */
+.settings .rel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin-top:10px; }
+.settings .rel summary { margin:0; }
+.settings .rel-subject { margin:8px 0 0; color:var(--dim); font-style:italic; }
+.settings .rel ul { margin:8px 0 2px; padding-left:18px; }
+.settings .rel li { margin-bottom:6px; }
+.settings .rel code { font-size:12px; background:var(--cell); border-radius:4px; padding:0 4px; }
+.settings .rel-kind { display:inline-block; min-width:62px; margin-right:6px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:var(--dim); }
+.settings .rel-kind.added { color:#1f9d55; }
+.settings .rel-kind.fixed { color:#d97706; }

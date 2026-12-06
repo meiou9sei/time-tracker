@@ -11,6 +11,7 @@ import { download } from '../utils/download.js'
 import { BASIC_THEMES, FUN_THEMES } from '../utils/themes.js'
 import { gradientColor, gradientOf } from '../utils/gradient.js'
 import release from '../release.json'
+import changelog from '../changelog.json'
 
 
 // Number box that commits on blur/Enter, so half-typed numbers never collide with others.
@@ -83,6 +84,9 @@ function StylePreview({ style }) {
     </div>
   )
 }
+
+// **bold** and `code` inside a changelog line
+const inlineMd = t => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) => (p.startsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : p.startsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p))
 
 export default function Settings({ shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
   const fileRef = useRef()
@@ -170,7 +174,7 @@ export default function Settings({ shiftNote, setShiftNote, initialPane, emailAu
   return (
     <div className="settings">
       <div className="seg subtabs">
-        {[['general', 'General'], ['fields', 'Day fields'], ['categories', 'Categories'], ['shortcuts', 'Shortcuts'], ['data', 'Data & history']].map(([k, l]) => (
+        {[['general', 'General'], ['fields', 'Day fields'], ['categories', 'Categories'], ['shortcuts', 'Shortcuts'], ['data', 'Data & history'], ['changelog', 'Changelog']].map(([k, l]) => (
           <button key={k} className={pane === k ? 'on' : ''} onClick={() => setPane(k)}>{l}</button>
         ))}
       </div>
@@ -248,7 +252,7 @@ export default function Settings({ shiftNote, setShiftNote, initialPane, emailAu
 
       <section hidden={pane !== 'general'}>
         <h2>About</h2>
-        <p className="release-line">Time Tracker · <b>Release {release.number} · {release.name}</b></p>
+        <p className="release-line">Time Tracker · <b>{release.name} {release.major}.{release.minor}</b></p>
       </section>
 
       <section hidden={pane !== 'data'}>
@@ -360,6 +364,18 @@ export default function Settings({ shiftNote, setShiftNote, initialPane, emailAu
           </div>
         ))}
         <button className="add" onClick={addGenre}>+ new genre</button>
+      </section>
+
+      <section hidden={pane !== 'changelog'}>
+        <h2>Changelog</h2>
+        <small>What changed in each release, newest first.</small>
+        {changelog.map(r => (
+          <details key={r.version} className="rel" open={r.version === `${release.major}.${release.minor}`}>
+            <summary><b>{r.name} {r.version}</b> <span className="dim">{r.date}{r.label ? ` · ${r.label}` : ''}{r.version === `${release.major}.${release.minor}` ? ' · this version' : ''}</span></summary>
+            {r.subject && <p className="rel-subject">{r.subject}</p>}
+            <ul>{r.items.map((it, i) => <li key={i}>{it.kind && <span className={'rel-kind ' + it.kind.toLowerCase()}>{it.kind}</span>}{inlineMd(it.text)}</li>)}</ul>
+          </details>
+        ))}
       </section>
 
       <section hidden={pane !== 'shortcuts'}>

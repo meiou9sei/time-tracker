@@ -33,5 +33,5 @@ for (const id of ids) {
   worst.push([id, Math.min(...checks.map(([, fg, bg]) => ratio(fg, bg)))])
 }
 console.log('     lowest contrast per style:', worst.map(([i, r]) => `${i} ${r.toFixed(1)}`).join(' · '))
-ok('every fun style is listed with a name for Setup, and recognised when loading', FUN_THEMES.every(t => t.name && t.emoji && isKnownTheme(t.id)) && BASIC_THEMES.every(([k]) => isKnownTheme(k)) && !isKnownTheme('nonsense'))
+ok('every fun style is listed with a name for Settings, and recognised when loading', FUN_THEMES.every(t => t.name && t.emoji && isKnownTheme(t.id)) && BASIC_THEMES.every(([k]) => isKnownTheme(k)) && !isKnownTheme('nonsense'))
 process.exit(fails ? 1 : 0)

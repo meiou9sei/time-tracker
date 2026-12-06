@@ -1,0 +1,290 @@
+[
+ {
+  "major": 1,
+  "minor": 7,
+  "name": "Dawn",
+  "version": "1.7",
+  "date": "2026-12-05",
+  "label": "",
+  "subject": "Settings rename, Changelog tab, phone keyboard fixes, macOS-style release names",
+  "items": [
+   {
+    "kind": "Changed",
+    "text": "release names now work like macOS: a name for each major version and a plain number for every release after it. Everything so far is **Dawn 1.x** (the earlier releases were renumbered Dawn 1.0 to 1.6). The next one will be Dawn 1.7."
+   },
+   {
+    "kind": "Fixed",
+    "text": "on a phone, the category list no longer ends up hidden behind the keyboard. It now sits just above it, and the page scrolls so the cell you're typing in stays in view."
+   },
+   {
+    "kind": "Fixed",
+    "text": "on a phone, typing a category like 3.5 and pressing the keyboard's Done now fills it in (it used to leave 3.5 sitting in the list). The keyboard's Enter key shows as \"Done\" too."
+   },
+   {
+    "kind": "Added",
+    "text": "Settings → Changelog lists what changed in every release (newest first, the current one open). It's rebuilt from CHANGELOG.md each time you pack."
+   },
+   {
+    "kind": "Changed",
+    "text": "the \"Setup\" tab is now called \"Settings\", everywhere."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 6,
+  "name": "Dawn",
+  "version": "1.6",
+  "date": "2026-12-04",
+  "label": "",
+  "subject": "Release names (time words), shown in Settings and the commit message",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "every release now has a name from a list of time words (1 Almanac, 2 Bell, 3 Calends, 4 Dusk, 5 Epoch, 6 Fortnight, 7 Gnomon, …). `npm run pack` picks the next one, puts it in the commit message and the changelog heading; the app shows it in Settings → General → About and when you hover the title."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 5,
+  "name": "Dawn",
+  "version": "1.5",
+  "date": "2026-12-04",
+  "label": "",
+  "subject": "Year habits heatmap, Shift+Tab fix in the Grid",
+  "items": [
+   {
+    "kind": "Fixed",
+    "text": "in the Grid, typing a category in a time slot and pressing Shift+Tab now fills it and moves to the cell on the left (it used to move right)."
+   },
+   {
+    "kind": "Added",
+    "text": "Year tab → **Habits**: your day fields (yes/no, numbers, text) as calendar heatmaps, one strip per field with a square per day (weeks across, Monday to Sunday down). Yes/no is green/red/purple (respecting \"flip\"), numbers use their red→green gradient or shade the accent by size, text is green when filled in. Hover or tap a square to read it, and open it in the Grid. A picker narrows it to one field; \"Time\" switches back to the half-hour heatmap."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 4,
+  "name": "Dawn",
+  "version": "1.4",
+  "date": "2026-12-03",
+  "label": "",
+  "subject": "Search, Day/Custom stats, bottom tab bar, new styles, cell-level sync merge, tests and scoped styles",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "three more styles in Settings → General → Fun styles: Citrus (light with orange highlights), Ember (dark with red highlights) and NPR (white, NPR blue, red year and tabs, serif title)."
+   },
+   {
+    "kind": "Changed",
+    "text": "the screen tabs (Backfill, Grid, Year, Stats, …) now sit in a bar along the bottom, like sheet tabs in Google Sheets"
+   },
+   {
+    "kind": "Added",
+    "text": "Stats can show a single **Day** (step with ‹ ›, or pick the date; the chart shows time logged in each hour) and a **Custom** range with your own start and end dates plus quick \"last 7 / 30 / 90 days\" buttons. The chart groups by day, week, month or year to fit the length of the range. Recap, When and Table all follow the range, and Recap compares a custom range with the same-length period just before it."
+   },
+   {
+    "kind": "Added",
+    "text": "fun styles (Settings → General → Fun styles): Terminal, Sunset, Ocean, Forest, Candy, Paper, Synthwave and Blueprint. Each changes the colors, and some the font and corner roundness (Terminal and Blueprint are monospace, Candy is rounded, Paper is serif). Dark, Light and System are unchanged. A test checks every style defines every color and keeps text readable."
+   },
+   {
+    "kind": "Added",
+    "text": "Shift+N adds or edits the note on the selected Grid cell. It's on by default, with a switch in Settings → General (Note shortcut), because while it's on a capital N can't start typing in a cell. Alt+N / Shift+F2 / right-click always work."
+   },
+   {
+    "kind": "Added",
+    "text": "Alt+N (Option+N on a Mac) adds or edits the note on the selected Grid cell. It's easier to reach than Shift+F2 (which needs Fn on a MacBook), and it's matched by physical key so it works on any keyboard layout. Right-click and the 💬 Note button still work."
+   },
+   {
+    "kind": "Changed",
+    "text": "the stylesheet is split into one file per screen (src/styles/), each scoped under that screen's root class, so a rule written for one screen can't leak onto another; removed 14 rules for things that no longer exist; renamed two classes that were reused for unrelated things (`hl` in Recap and in Stats). Checked to style every element exactly as before. A test now keeps new rules scoped."
+   },
+   {
+    "kind": "Added",
+    "text": "one search box for everything (Ctrl/⌘+K, or the 🔍 in the top bar): daily notes, cell notes, reflections, the scratchpad, and category names/descriptions. Every word must match; ↑ ↓ Enter to open; each result takes you to the right place."
+   },
+   {
+    "kind": "Added",
+    "text": "Stats → \"When\": pick a genre or category and see a weekday × hour grid of when you usually do it (share of the time you logged at that hour), with the peak spelled out."
+   },
+   {
+    "kind": "Added",
+    "text": "Year view filter: show only one genre or category in the heatmap (dropdown, or click a genre in the legend), with hours and share of the year. The saved image honours it."
+   },
+   {
+    "kind": "Fixed",
+    "text": "two devices editing different slots of the same day no longer lose one of the edits. Sync now merges a day cell by cell (every edit is stamped), instead of letting one whole day win."
+   },
+   {
+    "kind": "Fixed",
+    "text": "a device whose clock is wrong can no longer make its newer edits lose: stamps follow what the device has already seen from your other devices."
+   },
+   {
+    "kind": "Added",
+    "text": "automatic tests live in the project now. `npm test` runs them (about 330 checks in a simulated browser); `npm run ship` runs them before deploying. Includes a regression test for each bug fixed in this round."
+   },
+   {
+    "kind": "Fixed",
+    "text": "renumbering a category could crash (a variable name was reused); caught by the new tests before release."
+   },
+   {
+    "kind": "Changed",
+    "text": "spelling is American everywhere (color, not colour)."
+   },
+   {
+    "kind": "Added",
+    "text": "an error screen. If a tab crashes, you now see \"Something went wrong on this screen\" (with Try again, Reload, Download a backup, and the technical details) instead of a blank page, and the other tabs keep working."
+   },
+   {
+    "kind": "Added",
+    "text": "a \"Daily notes\" list in the Notes tab: every day that has a Notes entry, newest first, grouped by month, with search; tapping one opens that day in the Grid (on its Notes cell)."
+   },
+   {
+    "kind": "Added",
+    "text": "Year view's readout bar now also shows the hovered/tapped day's Notes text."
+   },
+   {
+    "kind": "Changed",
+    "text": "\"Notes\" is now a built-in day field: you can rename and move it, but not delete it or change its type (it's added back if it was missing), so daily notes are always available."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 3,
+  "name": "Dawn",
+  "version": "1.3",
+  "date": "2026-12-01",
+  "label": "",
+  "subject": "Backfill fill-point moves, new field colors, Year notes on phones",
+  "items": [
+   {
+    "kind": "Changed",
+    "text": "Year view on narrow screens (phones) no longer hides the month reflections and week notes. They sit to the right of the heatmap and you scroll sideways to reach them (replaces the old \"Month reflections\" list)."
+   },
+   {
+    "kind": "Added",
+    "text": "Backfill on desktop: ← / → move the fill point, and typing a category number (e.g. 8.1) then Enter fills the outlined slots with it and steps on. A line under the strip shows what you've typed and which category it matches. Tab / Shift+Tab also move the fill point; with a number typed, Tab fills and goes forward, Shift+Tab fills and goes back."
+   },
+   {
+    "kind": "Changed",
+    "text": "Backfill on phones: the ‹ › arrows are now big round buttons fixed at the bottom right (within thumb reach, with the fill point's time between them); the small ones at the top are hidden there."
+   },
+   {
+    "kind": "Added",
+    "text": "Backfill's fill point can now move anywhere in the last week with ‹ › arrows on the day strip (one half-hour at a time, rolling into the neighbouring day), or by tapping any cell, including ones already filled, so you can fix or add to slots before and after. Filling overwrites them, then steps on; \"next unfilled\" jumps back to the first gap; \"same as before\" copies the slot just before the fill point."
+   },
+   {
+    "kind": "Fixed",
+    "text": "in the Backfill day strip, the \"filling next\" cell was filled solid blue; it's now just a blue border, so any color already in the cell stays visible."
+   },
+   {
+    "kind": "Fixed",
+    "text": "with lots to backfill, the long list of every unfilled half-hour pushed the category buttons off the screen. The list is now tucked into a collapsed \"All N unfilled slots\" section below the buttons; the category picker sits right under the day strip."
+   },
+   {
+    "kind": "Added",
+    "text": "Backfill now shows the day you're filling as a strip of colored cells, so you can see what's logged before and after the slots you're about to fill. On a phone it shows about 3 hours either side; on a wide screen it shows the whole day. The slots about to be filled are outlined, unfilled ones are dashed, and you can tap a dashed cell to start filling there."
+   },
+   {
+    "kind": "Added",
+    "text": "in the Grid, selecting a cell (or a range) highlights its row's date/day headers and its column's time header, with an extra marker on the active cell's own, so you always know which date and time you're on. The tint is deliberately light; only the active cell's own headers are bold with a thin accent marker."
+   },
+   {
+    "kind": "Changed",
+    "text": "the Grid toolbar button \"Set…\" is now just \"Set\"."
+   },
+   {
+    "kind": "Fixed",
+    "text": "Ctrl+C / Ctrl+X / Ctrl+V in the Grid didn't work in Firefox (it doesn't send clipboard events to a plain element). The Grid now hands the keystroke to a hidden text box, the way spreadsheets do, so it works in every browser."
+   },
+   {
+    "kind": "Fixed",
+    "text": "the Grid toolbar had its own undo/redo buttons next to the ones in the top bar. Removed the duplicates; the top-bar ones work on every tab (Ctrl+Z / Ctrl+Y still work in the Grid)."
+   },
+   {
+    "kind": "Fixed",
+    "text": "in Settings → Day fields, the option checkboxes (and the min/max boxes) were stretched far from their labels; they now sit right next to them."
+   },
+   {
+    "kind": "Added",
+    "text": "a green/red text field has a \"Start from\" date, so days before it (and days not yet happened) never turn red. It defaults to today when you switch the option on; \"Color all days\" clears it."
+   },
+   {
+    "kind": "Added",
+    "text": "Text day fields have an option to turn the cell green when it has text and red when it's empty (empty future days stay uncolored). Set it per field in Settings → Day fields."
+   },
+   {
+    "kind": "Added",
+    "text": "Yes/No fields have a third, purple \"neutral\" state (keys M or 2; cycle goes ✓ → ✗ → – → blank), and a per-field option to flip the colors (yes = red, no = green). Both are set in Settings → Day fields; neutral can be switched off per field."
+   },
+   {
+    "kind": "Added",
+    "text": "Number fields can color their cells red → green by value (min and max you choose, with a \"low is good\" reverse option). Happiness is on by default for 1–10. Set it per field in Settings → Day fields."
+   },
+   {
+    "kind": "Added",
+    "text": "optional descriptions for every genre and category (Settings → Categories). They show next to each category in the category picker and the Backfill buttons. New installs start with the definitions you wrote for 0.1–0.4, 8.3 and the genres; an existing setup gets them via a \"Fill in my starter descriptions\" button."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 2,
+  "name": "Dawn",
+  "version": "1.2",
+  "date": "2026-11-30",
+  "label": "",
+  "subject": "",
+  "items": [
+   {
+    "kind": "Fixed",
+    "text": "the Stats page crashed (blank screen) when there was no data, or when the current period had none. The chart-width helper now copes with a chart that isn't on screen yet."
+   },
+   {
+    "kind": "Fixed",
+    "text": "`npm run release` now sets the upstream branch (`git push -u origin HEAD`), so a freshly re-linked folder can push."
+   },
+   {
+    "kind": "Added",
+    "text": "this changelog. `npm run pack` prints a suggested commit message from the Unreleased entries and rolls them into a \"Packed\" section; `npm run release` with no message uses it automatically."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 1,
+  "name": "Dawn",
+  "version": "1.1",
+  "date": "2026-11-30",
+  "label": "email sign-in",
+  "subject": "",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "sign in with email and password (plus create account, forgot password, and \"Add email sign-in\" for Google accounts)."
+   }
+  ]
+ },
+ {
+  "major": 1,
+  "minor": 0,
+  "name": "Dawn",
+  "version": "1.0",
+  "date": "2026-11-30",
+  "label": "deploy setup",
+  "subject": "",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "cloud sync with Firebase (Google sign-in; days, notes, categories, fields, reflections), GitHub Pages deploy under `/time-tracker/`, `npm run pack` / `npm run release`, `npm run lockfix`."
+   },
+   {
+    "kind": "Fixed",
+    "text": "package-lock.json now points at the public npm registry instead of a private mirror."
+   }
+  ]
+ }
+]

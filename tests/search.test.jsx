@@ -66,7 +66,7 @@ await session('opening each kind of result', async ({ host, btn, type, key, open
   await open(); await type('sleep more'); await key('Enter')
   ok('scratchpad → the Notes tab on the scratchpad', host.querySelector('.notes-page textarea')?.value.includes('sleep more'))
   await open(); await type('sad'); await key('Enter')
-  ok('category → Setup on the Categories pane', [...host.querySelectorAll('.subtabs button')].find(b => b.classList.contains('on'))?.textContent === 'Categories' && !!host.querySelector('.genre-card'))
+  ok('category → Settings on the Categories pane', [...host.querySelectorAll('.subtabs button')].find(b => b.classList.contains('on'))?.textContent === 'Categories' && !!host.querySelector('.genre-card'))
   // keyboard selection
   await open(); await type('with')
   const n = host.querySelectorAll('.sr-item').length

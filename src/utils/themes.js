@@ -1,5 +1,5 @@
 // The app's visual styles. The colors themselves live in src/styles/base.css (dark, light) and src/styles/themes.css (the fun ones);
-// this list is just names for the Setup screen. 'system' follows the device's light/dark setting.
+// this list is just names for the Settings screen. 'system' follows the device's light/dark setting.
 export const BASIC_THEMES = [['dark', '🌙 Dark'], ['light', '☀ Light'], ['system', '🖥 System']]
 export const FUN_THEMES = [
   { id: 'terminal', name: 'Terminal', emoji: '💾', note: 'green on black' },

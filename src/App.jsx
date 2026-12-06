@@ -25,7 +25,7 @@ const TABS = [
   ['stats', '📊 Stats'],
   ['trends', '📈 Trends'],
   ['notes', '📝 Notes'],
-  ['settings', '⚙ Setup'],
+  ['settings', '⚙ Settings'],
 ]
 
 export default function App() {
@@ -110,7 +110,7 @@ export default function App() {
   const openInGrid = (date, col) => { setJump({ date, col }); setTab('grid') }
 
   // All edits go through applyCells([{date, col, value}]). Every batch is also written to a saved
-  // edit log (utils/history.js), which powers Undo/Redo (even after a refresh) and Setup → History.
+  // edit log (utils/history.js), which powers Undo/Redo (even after a refresh) and Settings → History.
   const daysRef = useRef(days)
   const logRef = useRef(null)
   if (logRef.current === null) logRef.current = loadLog()
@@ -281,7 +281,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1 title={`Release ${release.number} · ${release.name}`}>Time Tracker <span className="yr">{viewYear}</span></h1>
+        <h1 title={`${release.name} ${release.major}.${release.minor}`}>Time Tracker <span className="yr">{viewYear}</span></h1>
         {cloud.user && <span className={'cloud ' + cloud.status} title={`Cloud sync: ${cloud.status}${cloud.error ? ' (' + cloud.error + ')' : ''}`}>{cloud.status === 'error' ? '⚠' : cloud.status === 'syncing' ? '⟳' : '☁'}</span>}
         <button className="search-btn" onClick={() => setSearchOpen(true)} title="Search everything (Ctrl/⌘+K)" aria-label="Search">🔍</button>
         <div className="hist">

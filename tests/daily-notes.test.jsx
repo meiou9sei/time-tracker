@@ -20,8 +20,8 @@ async function session(name, setup, fn) {
 const savedFields = () => JSON.parse(w.localStorage.getItem('tt:fields') || 'null')
 const setVal = async (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v); await act(async () => { el.dispatchEvent(new w.Event('input', { bubbles: true })) }) }
 
-await session('Setup: Notes is locked', () => {}, async ({ host, btn, click }) => {
-  await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await session('Settings: Notes is locked', () => {}, async ({ host, btn, click }) => {
+  await click(btn('⚙ Settings')); await click(btn('Day fields'))
   const row = name => [...host.querySelectorAll('.field-edit')].find(r => r.querySelector('input[aria-label="field name"]').value === name)
   const n = row('Notes')
   ok('Notes row: delete button is disabled, type selector is disabled', n.querySelector('button[aria-label="delete field"]').disabled && n.querySelector('select[aria-label="field type"]').disabled)
@@ -38,14 +38,14 @@ await session('Setup: Notes is locked', () => {}, async ({ host, btn, click }) =
 await session('Older setup that had deleted Notes (or made it a Number): it comes back as Text', () => {
   w.localStorage.setItem('tt:fields', JSON.stringify([{ id: 'happiness', name: 'Happiness', type: 'number' }, { id: 'weight', name: 'Weight', type: 'number' }]))
 }, async ({ host, btn, click }) => {
-  await click(btn('⚙ Setup')); await click(btn('Day fields'))
+  await click(btn('⚙ Settings')); await click(btn('Day fields'))
   const names = [...host.querySelectorAll('.field-edit input[aria-label="field name"]')].map(i => i.value)
   ok('Notes field was added back at the end', names.join(',') === 'Happiness,Weight,Notes', names.join(','))
 })
 await session('Notes saved as a Number gets corrected to Text', () => {
   w.localStorage.setItem('tt:fields', JSON.stringify([{ id: 'notes', name: 'Notes', type: 'number' }]))
 }, async ({ host, btn, click }) => {
-  await click(btn('⚙ Setup')); await click(btn('Day fields'))
+  await click(btn('⚙ Settings')); await click(btn('Day fields'))
   ok('type is Text and locked', host.querySelector('.field-edit select').value === 'text' && host.querySelector('.field-edit select').disabled)
 })
 

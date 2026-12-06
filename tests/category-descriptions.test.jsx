@@ -34,8 +34,8 @@ w.localStorage.clear()
 // an existing setup saved before descriptions existed
 w.localStorage.setItem('tt:genres', JSON.stringify(sortGenres(DEFAULT_GENRES).map(g => ({ id: g.id, name: g.name, color: g.color, subs: g.subs.map(s => ({ id: s.id, name: s.name })) }))))
 const setVal = async (el, v) => { const proto = Object.getPrototypeOf(el); Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); await act(async () => { el.dispatchEvent(new w.Event('input', { bubbles: true })) }) }
-await mount('Setup → Categories: starter button, typing a description, saved', <App />, async h => {
-  await click(h, '⚙ Setup'); await click(h, 'Categories')
+await mount('Settings → Categories: starter button, typing a description, saved', <App />, async h => {
+  await click(h, '⚙ Settings'); await click(h, 'Categories')
   const before = h.querySelectorAll('input.desc').length
   const sb = [...h.querySelectorAll('button')].find(b => b.textContent.startsWith('Fill in my starter descriptions'))
   if (!sb) throw new Error('starter button missing')

@@ -53,8 +53,8 @@ await mount('YearView, no data', <YearView {...props({})} onOpen={noop} />)
 console.log(errors.length ? 'window errors: ' + errors.join(' | ') : 'no uncaught window errors')
 import App from '../src/App.jsx'
 w.localStorage.clear()
-await mount('WHOLE APP, empty data: click through every tab + every Setup sub-tab', <App />, async h => {
-  for (const t of ['⚡ Backfill', '▦ Grid', '▤ Year', '📊 Stats', '📈 Trends', '📝 Notes', '⚙ Setup']) await click(h, t)
+await mount('WHOLE APP, empty data: click through every tab + every Settings sub-tab', <App />, async h => {
+  for (const t of ['⚡ Backfill', '▦ Grid', '▤ Year', '📊 Stats', '📈 Trends', '📝 Notes', '⚙ Settings']) await click(h, t)
   for (const t of ['Day fields', 'Categories', 'Shortcuts', 'Data & history', 'General']) await click(h, t)
   for (const t of ['📊 Stats']) await click(h, t)
   for (const t of ['Recap', 'Table', 'Charts', 'Week', 'Year', 'All', 'Month']) await click(h, t)

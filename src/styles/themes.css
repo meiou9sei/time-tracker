@@ -1,5 +1,5 @@
 /* Fun styles. Each one sets the same variables as the dark and light themes in base.css, plus a font and a corner radius,
-   so picking one changes the whole feel of the app. They use [data-theme="…"] (not :root) so the previews in Setup can show each
+   so picking one changes the whole feel of the app. They use [data-theme="…"] (not :root) so the previews in Settings can show each
    style on a small card. tests/themes.test.mjs checks every style defines every variable and keeps text readable. */
 
 /* Terminal: phosphor green on black, monospace, square corners */

@@ -13,5 +13,5 @@ await act(async () => { root.render(<App />) })
 await click('▦ Grid')
 ok('Grid view: exactly one undo and one redo button (top bar)', count('↶') === 1 && count('↷') === 1, `undo=${count('↶')} redo=${count('↷')}`)
 ok('…and they live in the header', host.querySelector('header .hist')?.textContent.includes('↶'))
-for (const t of ['⚡ Backfill', '▤ Year', '📊 Stats', '⚙ Setup']) { await click(t); ok(`still one undo button on ${t}`, count('↶') === 1) }
+for (const t of ['⚡ Backfill', '▤ Year', '📊 Stats', '⚙ Settings']) { await click(t); ok(`still one undo button on ${t}`, count('↶') === 1) }
 w.close(); process.exit(fails ? 1 : 0)

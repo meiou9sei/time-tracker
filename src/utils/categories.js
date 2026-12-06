@@ -11,7 +11,7 @@ const BASE_GENRES = [
   { id: '0', name: 'Time I don’t like', color: '#4a2c17', subs: [['0.1', 'Waste'], ['0.2', 'Nuclear waste'], ['0.3', 'Work'], ['0.4', 'Civic']] },
 ]
 // The definitions you wrote when you first described your categories. New installs start with these;
-// existing setups get them only if you press "Fill in my starter descriptions" in Setup.
+// existing setups get them only if you press "Fill in my starter descriptions" in Settings.
 export const STARTER_DESCRIPTIONS = {
   '1': 'My creative endeavours',
   '2': 'Video games',

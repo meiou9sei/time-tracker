@@ -45,8 +45,8 @@ await ptr(td(Y1, GYM), 'pointerdown'); await key('Enter'); ok('Enter cycles yes 
 await ptr(td(Y1, GYM), 'pointerdown'); await key('Enter'); ok('…→ neutral', stored(Y1, 'gym') === 'm')
 await ptr(td(Y1, GYM), 'pointerdown'); await key('Enter'); ok('…→ blank', (stored(Y1, 'gym') ?? '') === '')
 
-// Setup toggles
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+// Settings toggles
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 const frow = name => [...host.querySelectorAll('.field-edit')].find(r => r.querySelector('input[aria-label="field name"]').value === name)
 const chk = (name, label) => [...frow(name).querySelectorAll('label.check')].find(l => l.textContent.includes(label)).querySelector('input')
 const fieldCfg = id => JSON.parse(w.localStorage.getItem('tt:fields')).find(f => f.id === id)

@@ -1,5 +1,5 @@
 // Edit history: every batch of cell edits is logged (and saved in localStorage), so Undo works
-// after a refresh and any recent batch can be restored from Setup → Data & history.
+// after a refresh and any recent batch can be restored from Settings → Data & history.
 // An entry: { id, t, ch: [{ date, col, old, new }], undone?, meta? }
 import { shortDate } from './time.js'
 

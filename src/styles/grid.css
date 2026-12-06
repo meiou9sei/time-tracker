@@ -46,7 +46,8 @@
 .grid-view .help { display:none; }
 .grid-view .grid .cell { min-width:40px; height:34px; }
 .grid-view .grid td, .grid-view .grid th { height:34px; }
-.grid-view .dd { left:0 !important; right:0 !important; top:auto !important; bottom:0 !important; width:100%; max-height:62dvh; border-radius:14px 14px 0 0; }
+.grid-view .dd { left:0 !important; right:0 !important; top:auto !important; bottom:var(--kb, 0px) !important; width:100%; max-height:min(62dvh, calc(var(--vvh, 100dvh) * .56)); border-radius:14px 14px 0 0; }
+.grid-view.typing { padding-bottom:60dvh; }
 .grid-view .dd input { font-size:16px; padding:12px; }
 .grid-view .dd-item { padding:13px 12px; } }
 @media (pointer: coarse) {

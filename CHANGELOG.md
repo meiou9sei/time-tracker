@@ -7,28 +7,38 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
-## Packed 2026-12-04 12:30 — Release 7 · Gnomon
+## Packed 2026-12-05 19:30 — Dawn 1.7
 
-Subject: Release names (time words), shown in Setup and the commit message
+Subject: Settings rename, Changelog tab, phone keyboard fixes, macOS-style release names
 
-- Added: every release now has a name from a list of time words (1 Almanac, 2 Bell, 3 Calends, 4 Dusk, 5 Epoch, 6 Fortnight, 7 Gnomon, …). `npm run pack` picks the next one, puts it in the commit message and the changelog heading; the app shows it in Setup → General → About and when you hover the title.
+- Changed: release names now work like macOS: a name for each major version and a plain number for every release after it. Everything so far is **Dawn 1.x** (the earlier releases were renumbered Dawn 1.0 to 1.6). The next one will be Dawn 1.7.
+- Fixed: on a phone, the category list no longer ends up hidden behind the keyboard. It now sits just above it, and the page scrolls so the cell you're typing in stays in view.
+- Fixed: on a phone, typing a category like 3.5 and pressing the keyboard's Done now fills it in (it used to leave 3.5 sitting in the list). The keyboard's Enter key shows as "Done" too.
+- Added: Settings → Changelog lists what changed in every release (newest first, the current one open). It's rebuilt from CHANGELOG.md each time you pack.
+- Changed: the "Setup" tab is now called "Settings", everywhere.
 
-## Packed 2026-12-04 12:25 — Release 6 · Fortnight
+## Packed 2026-12-04 12:30 — Dawn 1.6
+
+Subject: Release names (time words), shown in Settings and the commit message
+
+- Added: every release now has a name from a list of time words (1 Almanac, 2 Bell, 3 Calends, 4 Dusk, 5 Epoch, 6 Fortnight, 7 Gnomon, …). `npm run pack` picks the next one, puts it in the commit message and the changelog heading; the app shows it in Settings → General → About and when you hover the title.
+
+## Packed 2026-12-04 12:25 — Dawn 1.5
 
 Subject: Year habits heatmap, Shift+Tab fix in the Grid
 
 - Fixed: in the Grid, typing a category in a time slot and pressing Shift+Tab now fills it and moves to the cell on the left (it used to move right).
 - Added: Year tab → **Habits**: your day fields (yes/no, numbers, text) as calendar heatmaps, one strip per field with a square per day (weeks across, Monday to Sunday down). Yes/no is green/red/purple (respecting "flip"), numbers use their red→green gradient or shade the accent by size, text is green when filled in. Hover or tap a square to read it, and open it in the Grid. A picker narrows it to one field; "Time" switches back to the half-hour heatmap.
 
-## Packed 2026-12-03 18:11 — Release 5 · Epoch
+## Packed 2026-12-03 18:11 — Dawn 1.4
 
 Subject: Search, Day/Custom stats, bottom tab bar, new styles, cell-level sync merge, tests and scoped styles
 
-- Added: three more styles in Setup → General → Fun styles: Citrus (light with orange highlights), Ember (dark with red highlights) and NPR (white, NPR blue, red year and tabs, serif title).
+- Added: three more styles in Settings → General → Fun styles: Citrus (light with orange highlights), Ember (dark with red highlights) and NPR (white, NPR blue, red year and tabs, serif title).
 - Changed: the screen tabs (Backfill, Grid, Year, Stats, …) now sit in a bar along the bottom, like sheet tabs in Google Sheets
 - Added: Stats can show a single **Day** (step with ‹ ›, or pick the date; the chart shows time logged in each hour) and a **Custom** range with your own start and end dates plus quick "last 7 / 30 / 90 days" buttons. The chart groups by day, week, month or year to fit the length of the range. Recap, When and Table all follow the range, and Recap compares a custom range with the same-length period just before it.
-- Added: fun styles (Setup → General → Fun styles): Terminal, Sunset, Ocean, Forest, Candy, Paper, Synthwave and Blueprint. Each changes the colors, and some the font and corner roundness (Terminal and Blueprint are monospace, Candy is rounded, Paper is serif). Dark, Light and System are unchanged. A test checks every style defines every color and keeps text readable.
-- Added: Shift+N adds or edits the note on the selected Grid cell. It's on by default, with a switch in Setup → General (Note shortcut), because while it's on a capital N can't start typing in a cell. Alt+N / Shift+F2 / right-click always work.
+- Added: fun styles (Settings → General → Fun styles): Terminal, Sunset, Ocean, Forest, Candy, Paper, Synthwave and Blueprint. Each changes the colors, and some the font and corner roundness (Terminal and Blueprint are monospace, Candy is rounded, Paper is serif). Dark, Light and System are unchanged. A test checks every style defines every color and keeps text readable.
+- Added: Shift+N adds or edits the note on the selected Grid cell. It's on by default, with a switch in Settings → General (Note shortcut), because while it's on a capital N can't start typing in a cell. Alt+N / Shift+F2 / right-click always work.
 - Added: Alt+N (Option+N on a Mac) adds or edits the note on the selected Grid cell. It's easier to reach than Shift+F2 (which needs Fn on a MacBook), and it's matched by physical key so it works on any keyboard layout. Right-click and the 💬 Note button still work.
 - Changed: the stylesheet is split into one file per screen (src/styles/), each scoped under that screen's root class, so a rule written for one screen can't leak onto another; removed 14 rules for things that no longer exist; renamed two classes that were reused for unrelated things (`hl` in Recap and in Stats). Checked to style every element exactly as before. A test now keeps new rules scoped.
 - Added: one search box for everything (Ctrl/⌘+K, or the 🔍 in the top bar): daily notes, cell notes, reflections, the scratchpad, and category names/descriptions. Every word must match; ↑ ↓ Enter to open; each result takes you to the right place.
@@ -44,7 +54,7 @@ Subject: Search, Day/Custom stats, bottom tab bar, new styles, cell-level sync m
 - Added: Year view's readout bar now also shows the hovered/tapped day's Notes text.
 - Changed: "Notes" is now a built-in day field: you can rename and move it, but not delete it or change its type (it's added back if it was missing), so daily notes are always available.
 
-## Packed 2026-12-01 00:38 — Release 4 · Dusk
+## Packed 2026-12-01 00:38 — Dawn 1.3
 
 Subject: Backfill fill-point moves, new field colors, Year notes on phones
 
@@ -59,24 +69,24 @@ Subject: Backfill fill-point moves, new field colors, Year notes on phones
 - Changed: the Grid toolbar button "Set…" is now just "Set".
 - Fixed: Ctrl+C / Ctrl+X / Ctrl+V in the Grid didn't work in Firefox (it doesn't send clipboard events to a plain element). The Grid now hands the keystroke to a hidden text box, the way spreadsheets do, so it works in every browser.
 - Fixed: the Grid toolbar had its own undo/redo buttons next to the ones in the top bar. Removed the duplicates; the top-bar ones work on every tab (Ctrl+Z / Ctrl+Y still work in the Grid).
-- Fixed: in Setup → Day fields, the option checkboxes (and the min/max boxes) were stretched far from their labels; they now sit right next to them.
+- Fixed: in Settings → Day fields, the option checkboxes (and the min/max boxes) were stretched far from their labels; they now sit right next to them.
 - Added: a green/red text field has a "Start from" date, so days before it (and days not yet happened) never turn red. It defaults to today when you switch the option on; "Color all days" clears it.
-- Added: Text day fields have an option to turn the cell green when it has text and red when it's empty (empty future days stay uncolored). Set it per field in Setup → Day fields.
-- Added: Yes/No fields have a third, purple "neutral" state (keys M or 2; cycle goes ✓ → ✗ → – → blank), and a per-field option to flip the colors (yes = red, no = green). Both are set in Setup → Day fields; neutral can be switched off per field.
-- Added: Number fields can color their cells red → green by value (min and max you choose, with a "low is good" reverse option). Happiness is on by default for 1–10. Set it per field in Setup → Day fields.
-- Added: optional descriptions for every genre and category (Setup → Categories). They show next to each category in the category picker and the Backfill buttons. New installs start with the definitions you wrote for 0.1–0.4, 8.3 and the genres; an existing setup gets them via a "Fill in my starter descriptions" button.
+- Added: Text day fields have an option to turn the cell green when it has text and red when it's empty (empty future days stay uncolored). Set it per field in Settings → Day fields.
+- Added: Yes/No fields have a third, purple "neutral" state (keys M or 2; cycle goes ✓ → ✗ → – → blank), and a per-field option to flip the colors (yes = red, no = green). Both are set in Settings → Day fields; neutral can be switched off per field.
+- Added: Number fields can color their cells red → green by value (min and max you choose, with a "low is good" reverse option). Happiness is on by default for 1–10. Set it per field in Settings → Day fields.
+- Added: optional descriptions for every genre and category (Settings → Categories). They show next to each category in the category picker and the Backfill buttons. New installs start with the definitions you wrote for 0.1–0.4, 8.3 and the genres; an existing setup gets them via a "Fill in my starter descriptions" button.
 
-## Packed 2026-11-30 19:02 — Release 3 · Calends
+## Packed 2026-11-30 19:02 — Dawn 1.2
 
 - Fixed: the Stats page crashed (blank screen) when there was no data, or when the current period had none. The chart-width helper now copes with a chart that isn't on screen yet.
 - Fixed: `npm run release` now sets the upstream branch (`git push -u origin HEAD`), so a freshly re-linked folder can push.
 - Added: this changelog. `npm run pack` prints a suggested commit message from the Unreleased entries and rolls them into a "Packed" section; `npm run release` with no message uses it automatically.
 
-## Packed 2026-11-30 (email sign-in) — Release 2 · Bell
+## Packed 2026-11-30 (email sign-in) — Dawn 1.1
 
 - Added: sign in with email and password (plus create account, forgot password, and "Add email sign-in" for Google accounts).
 
-## Packed 2026-11-30 (deploy setup) — Release 1 · Almanac
+## Packed 2026-11-30 (deploy setup) — Dawn 1.0
 
 - Added: cloud sync with Firebase (Google sign-in; days, notes, categories, fields, reflections), GitHub Pages deploy under `/time-tracker/`, `npm run pack` / `npm run release`, `npm run lockfix`.
 - Fixed: package-lock.json now points at the public npm registry instead of a private mirror.

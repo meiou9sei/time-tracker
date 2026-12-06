@@ -28,7 +28,7 @@ ok('happiness 9 is colored (green-ish) with no setup needed', /rgb\(|#/.test(cel
 ok('happiness 2 and 9 have different colors', cellBg(dates[0], HAP) !== cellBg(dates[1], HAP))
 ok('weight is NOT colored by default', cellBg(dates[1], WEIGHT) === '')
 
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 const boxes = () => [...host.querySelectorAll('.field-edit')]
 const weightRow = () => boxes().find(r => r.querySelector('input[aria-label="field name"]').value === 'Weight (lb)')
 const box = row => row.querySelector('.field-grad input[type=checkbox]')
@@ -50,7 +50,7 @@ await click(box(weightRow()).closest('.field-grad').querySelectorAll('input[type
 await click(btn('▦ Grid'))
 ok('weight now colored in the Grid', cellBg(dates[1], WEIGHT) !== '', cellBg(dates[1], WEIGHT))
 // turn happiness off
-await click(btn('⚙ Setup')); await click(btn('Day fields'))
+await click(btn('⚙ Settings')); await click(btn('Day fields'))
 await click(box(boxes()[0]))
 await click(btn('▦ Grid'))
 ok('happiness coloring can be turned off', cellBg(dates[1], HAP) === '')

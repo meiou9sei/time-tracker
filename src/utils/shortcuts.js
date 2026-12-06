@@ -1,4 +1,4 @@
-// Every keybinding / gesture in the app, shown in Setup. Keep in sync with Grid.jsx.
+// Every keybinding / gesture in the app, shown in Settings. Keep in sync with Grid.jsx.
 // "Ctrl" means ⌘ on a Mac.
 export const SHORTCUTS = [
   { group: 'Anywhere', items: [
@@ -36,7 +36,7 @@ export const SHORTCUTS = [
     ['Ctrl + Y · Ctrl + Shift + Z', 'Redo'],
   ] },
   { group: 'Cell notes', items: [
-    ['Shift + N · Alt + N (⌥ N on a Mac) · Shift + F2', 'Add or edit the note on the selected cell (Shift+N can be switched off in Setup → General, so a capital N types normally)'],
+    ['Shift + N · Alt + N (⌥ N on a Mac) · Shift + F2', 'Add or edit the note on the selected cell (Shift+N can be switched off in Settings → General, so a capital N types normally)'],
     ['Right-click a cell', 'Add or edit its note'],
     ['Ctrl + Enter in the note box', 'Save the note'],
     ['Esc in the note box', 'Cancel'],

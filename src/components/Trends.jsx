@@ -84,7 +84,7 @@ export default function Trends({ days, viewYear, fields, startDate }) {
         <span className="dim">{domain[0]} → {domain[1]}</span>
       </div>
       <div ref={ref} className="trend-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {w > 0 && metrics.length === 0 && <div className="empty">No Number fields yet. Add one in Setup → Day fields.</div>}
+        {w > 0 && metrics.length === 0 && <div className="empty">No Number fields yet. Add one in Settings → Day fields.</div>}
         {w > 0 && metrics.map(m => <Card key={m.key} metric={m} points={series[m.key]} domain={domain} width={Math.max(160, cardW)} smooth={smooth} />)}
       </div>
     </div>

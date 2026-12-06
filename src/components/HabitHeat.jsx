@@ -25,7 +25,7 @@ export default function HabitHeat({ year, dates, days, fields, startDate, onOpen
           ? <><b>{dayName(cur.date).slice(0, 3)} {cur.date}</b> · {f.name}: {habitText(f, days[cur.date]?.[f.id])} <button onClick={() => onOpen(cur.date)}>Open in grid ›</button></>
           : <span className="dim">hover or tap a square</span>}</span>
       </div>
-      {!fields.length && <p className="dim">No day fields yet. Add some in Setup → Day fields.</p>}
+      {!fields.length && <p className="dim">No day fields yet. Add some in Settings → Day fields.</p>}
       <div className="habit-scroll">
         <div className="habit-months" style={{ gridTemplateColumns: `repeat(${weeks}, var(--hs))` }}>
           {months.map(m => <span key={m.d} style={{ gridColumn: m.col + 1 }}>{new Date(year, +m.d.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'short' })}</span>)}
