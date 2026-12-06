@@ -25,7 +25,8 @@ const btn = t => [...host.querySelectorAll('button')].find(x => x.textContent.tr
 const click = async el => act(async () => { el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })) })
 ok('the tab is called Settings now (no "Setup" anywhere)', !!btn('⚙ Settings') && !btn('⚙ Setup'))
 await click(btn('⚙ Settings'))
-ok('Settings has no leftover "Setup" wording', !/\bSetup\b/.test(host.textContent))
+const withoutLog = (() => { const c = host.cloneNode(true); c.querySelectorAll('.rel').forEach(e => e.remove()); return c.textContent })()     // changelog entries may mention the old name
+ok('Settings has no leftover "Setup" wording (outside the changelog entries that describe the rename)', !/\bSetup\b/.test(withoutLog))
 await click(btn('Changelog'))
 const items = [...host.querySelectorAll('.settings details.rel')]
 ok('the Changelog pane lists a card per release', items.length === stored.length, items.length)
