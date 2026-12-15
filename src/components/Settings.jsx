@@ -88,7 +88,7 @@ function StylePreview({ style }) {
 // **bold** and `code` inside a changelog line
 const inlineMd = t => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) => (p.startsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : p.startsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p))
 
-export default function Settings({ shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
+export default function Settings({ signinWarn, setSigninWarn, shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
   const fileRef = useRef()
   const [pane, setPane] = useState(initialPane || 'general')
   const entries = [...log].reverse()
@@ -208,6 +208,15 @@ export default function Settings({ shiftNote, setShiftNote, initialPane, emailAu
           <button className={catKb === 'text' ? 'on' : ''} onClick={() => setCatKb('text')}>ABC Full keyboard</button>
         </div>
         <small>What pops up on a phone when you type a category in the Grid. Number keypad is fastest for ids like 8.1; use the full keyboard to search by name. You can also flip it from the 123/ABC button in the category box.</small>
+      </section>
+
+      <section hidden={pane !== 'general'}>
+        <h2>Sign-in reminder</h2>
+        <label className="check">
+          <input type="checkbox" checked={signinWarn} onChange={e => setSigninWarn(e.target.checked)} />
+          Show a warning at the top when I'm not signed in
+        </label>
+        <div><small>Without signing in, nothing syncs to your other devices. The ✕ on the warning hides it until you next open the app.</small></div>
       </section>
 
       <section hidden={pane !== 'general'}>

@@ -69,7 +69,11 @@ await session('WIDE: crossing midnight and the ends', 800, async ({ host, btn, c
   host.querySelector('details.pending-wrap').open = true
   await click(chips[chips.length - 1])
   ok('jumping to the last completed slot of today (13:30)', JSON.stringify(runs()) === '["13:30"]' && title().includes('today'), JSON.stringify(runs()))
-  ok('› is disabled at the end (the current half-hour is still in progress), ‹ still works', nav('forward').disabled === true && nav('back').disabled === false)
+  ok('› is NOT disabled at the last finished slot: it moves on to right now (14:00, the half-hour in progress)', nav('forward').disabled === false)
+  await click(nav('forward'))
+  ok('…the fill point is on 14:00', JSON.stringify(runs()) === '["14:00"]', JSON.stringify(runs()))
+  for (let i = 0; i < 19; i++) await click(nav('forward'))
+  ok('› keeps going through the rest of today and stops at 23:30, where it is disabled (tomorrow stays locked); ‹ still works', JSON.stringify(runs()) === '["23:30"]' && nav('forward').disabled === true && nav('back').disabled === false, JSON.stringify(runs()))
 })
 
 await session('PHONE: arrows and window follow the fill point', 360, async ({ host, click, cells, runs, nav }) => {

@@ -63,7 +63,7 @@ for (const width of [800, 360]) {
     ok('all caught up message shown', host.textContent.includes('all caught up'))
     ok('strip shows today', host.querySelector('.ds-title').textContent.includes('today'))
     ok('exactly one cell marks the current time, and it is 14:00', host.querySelectorAll('.ds-c.nowc').length === 1 && host.querySelector('.ds-c.nowc').title.startsWith('14:00'))
-    ok('nothing is dashed or outlined (nothing to fill)', host.querySelectorAll('.ds-c.pend').length === 0 && host.querySelectorAll('.ds-c.run').length === 0)
+    ok('nothing is dashed (nothing unfilled), and the fill point rests on right now (14:00)', host.querySelectorAll('.ds-c.pend').length === 0 && host.querySelectorAll('.ds-c.run').length === 1 && host.querySelector('.ds-c.run').title.startsWith('14:00'), host.querySelector('.ds-c.run')?.title)
     ok(width >= 700 ? 'whole day shown (48 cells)' : 'phone: a window around now (13 cells)', cells().length === (width >= 700 ? 48 : 13), `cells=${cells().length}`)
   })
   fakeClock(false)

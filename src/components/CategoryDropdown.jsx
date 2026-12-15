@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { resolveTyped } from '../utils/categories.js'
 
 // Searchable category list. Type to filter (by id like "8.1" or by name), ↑/↓ to move,
 // Enter/Tab to pick, Esc to close. On narrow screens CSS turns it into a bottom sheet.
@@ -22,10 +23,12 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
   const items = useMemo(() => {
     const all = genres.flatMap(g => g.subs.map(s => lookup[s.id])).filter(Boolean)
     const s = q.trim().toLowerCase()
+    const digitsOnly = /^\d{2,}$/.test(s)
     if (!s) return [{ id: '', name: '(clear cell)', color: '#2a2a32', fg: '#aaa' }, ...all]
     const score = c => {
       const id = c.id.toLowerCase(), n = c.name.toLowerCase()
       if (id === s) return 0
+      if (digitsOnly && id.replace(/\./g, '') === s) return 0.5      // "42" means 4.2
       if (id.startsWith(s)) return 1
       if (n.startsWith(s)) return 2
       if (n.includes(s)) return 3
@@ -52,8 +55,8 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
     clearTimeout(blurTimer.current)
     blurTimer.current = setTimeout(() => {
       if (picked.current || document.activeElement === inputRef.current) return
-      const c = items.find(x => x.id && x.id.toLowerCase() === t)
-      if (c) pick(c.id, 1)
+      const id = resolveTyped(lookup, t)
+      if (id) pick(id, 1)
     }, 150)
   }
 
@@ -75,7 +78,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
       <div className="dd" style={kb ? { ...style, '--kb': kb.gap + 'px', '--vvh': kb.h + 'px' } : style} onPointerDown={e => e.stopPropagation()}>
         <div className="dd-top">
           <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown} onBlur={onBlur} enterKeyHint="done"
-            inputMode={numeric ? 'decimal' : 'text'} placeholder={numeric ? 'type 8.1…' : 'type 8.1, or a name…'} autoComplete="off" spellCheck={false} />
+            inputMode={numeric ? 'decimal' : 'text'} placeholder={numeric ? 'type 81 or 8.1…' : 'type 81 or 8.1, or a name…'} autoComplete="off" spellCheck={false} />
           {onToggleKeyboard && (
             <button className="dd-kb" onMouseDown={e => e.preventDefault()} title="Switch between number keypad and full keyboard"
               onClick={() => { onToggleKeyboard(); setTimeout(() => { inputRef.current?.blur(); inputRef.current?.focus() }, 0) }}>

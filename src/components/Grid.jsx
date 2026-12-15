@@ -4,6 +4,7 @@ import { useNow } from '../utils/chart.js'
 import { dayColors, tint } from '../utils/dayStyle.js'
 import { anchorForYear } from '../utils/stats.js'
 import { getCell, normalizeValue, nextYesNo, yesNoGlyph, yesNoOpts, yesNoWord } from '../utils/cells.js'
+import { jumpTarget } from '../utils/jump.js'
 import { gradientStyle, textFillStyle } from '../utils/gradient.js'
 import CategoryDropdown from './CategoryDropdown.jsx'
 import NotePopover from './NotePopover.jsx'
@@ -275,8 +276,8 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     if (arrows[k]) {
       e.preventDefault()
       const [dr, dc] = arrows[k]
-      const r = mk && dr ? (dr < 0 ? 0 : NR - 1) : sel.fr + dr
-      const c = mk && dc ? (dc < 0 ? 0 : NC - 1) : sel.fc + dc
+      // Ctrl/⌘ + arrow jumps like Google Sheets: to the end of a run of filled cells, or to the next filled cell
+      const [r, c] = mk ? jumpTarget((a, b) => String(getVal(a, b) ?? '') !== '', sel.fr, sel.fc, dr, dc, NR, NC) : [sel.fr + dr, sel.fc + dc]
       moveTo(r, c, e.shiftKey)
     } else if (k === 'Tab') { e.preventDefault(); moveTo(sel.fr, sel.fc + (e.shiftKey ? -1 : 1)) }
     // e.code (the physical key) is used for the letter shortcuts because Option+letter types a different character on a Mac

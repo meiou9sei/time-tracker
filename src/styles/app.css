@@ -21,3 +21,9 @@
 @media (max-width: 700px) {
 .app .tabbar { gap:0; padding-left:0; padding-right:0; }
 .app .tabbar button { flex:1 0 auto; padding:12px 10px; } }
+
+/* "you're not signed in" reminder, above everything */
+.app .signin-warn { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#f59e0b; color:#1a1208; font-size:14px; border-bottom:2px solid #b45309; }
+.app .signin-warn span { flex:1; }
+.app .signin-warn button { background:#1a1208; color:#fff; border:0; padding:6px 12px; flex:none; }
+.app .signin-warn button.x { background:transparent; color:#1a1208; font-size:16px; padding:4px 8px; }

@@ -72,6 +72,17 @@ export function textOn(hex) {
 }
 
 // id -> { id, name, genreId, genreName, color, fg }
+// What did the user mean by this typed text? A category id as typed ("4.2"), or digits with the dot left out ("42" for 4.2).
+// Returns the category id, or null when nothing matches, or when the shortcut is ambiguous (e.g. "111" = 11.1 or 1.11).
+export function resolveTyped(lookup, text) {
+  const t = String(text || '').trim()
+  if (!t) return null
+  if (lookup[t]) return t
+  if (!/^\d{2,}$/.test(t)) return null
+  const hits = Object.keys(lookup).filter(id => id.replace(/\./g, '') === t)
+  return hits.length === 1 ? hits[0] : null
+}
+
 export function buildLookup(genres) {
   const map = {}
   for (const g of genres) {

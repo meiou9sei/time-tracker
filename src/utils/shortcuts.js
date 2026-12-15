@@ -7,14 +7,14 @@ export const SHORTCUTS = [
   { group: 'Moving around (Grid)', items: [
     ['← ↑ ↓ →', 'Move the selected cell'],
     ['Shift + arrows', 'Extend the selection'],
-    ['Ctrl + arrows', 'Jump to the edge of the month / row'],
+    ['Ctrl + arrows', 'Jump like Google Sheets: to the end of a run of filled cells, or to the next filled cell (or the edge if there is none). Add Shift to select along the way'],
     ['Tab · Shift+Tab', 'Move right · left'],
     ['Home · End', 'First · last column of the row (Shift extends)'],
     ['Ctrl + A', 'Select the whole month'],
     ['Esc', 'Collapse the selection back to one cell'],
   ] },
   { group: 'Entering things', items: [
-    ['Type 8.1 or a name', 'Time cell: open the category list, filtered to what you typed'],
+    ['Type 8.1 (or just 81) or a name', 'Time cell: open the category list, filtered to what you typed. The dot is optional: 42 means 4.2'],
     ['Enter · F2', 'Time cell: open the list · Number/Text field: edit · Yes/No: cycle ✓ ✗ – blank'],
     ['↑ ↓ in the list', 'Move through categories'],
     ['Enter · Tab in the list', 'Pick the highlighted category, then move right'],
@@ -44,7 +44,7 @@ export const SHORTCUTS = [
   ] },
   { group: 'Backfill (desktop)', items: [
     ['← · →  or  Shift+Tab · Tab', 'Move the fill point back · forward one half-hour (onto filled slots too)'],
-    ['Type 8.1, then Enter or Tab', 'Fill the outlined slots with that category, then step on (Tab and Enter go forward)'],
+    ['Type 8.1 (or just 81), then Enter or Tab', 'Fill the outlined slots with that category, then step on (Tab and Enter go forward)'],
     ['Type 8.1, then Shift+Tab', 'Fill the outlined slots, then go back to the slot before'],
     ['Backspace · Esc', 'Fix · clear what you typed'],
   ] },

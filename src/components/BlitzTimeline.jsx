@@ -5,34 +5,35 @@ import DayFields from './DayFields.jsx'
 import DayStrip from './DayStrip.jsx'
 import { useWidth } from '../utils/chart.js'
 import { emptyDay } from '../utils/storage.js'
+import { resolveTyped } from '../utils/categories.js'
 
 const LOOKBACK_DAYS = 7
 const MULTS = [1, 2, 3, 4, 6]
 
-// Backfill: the fill point starts at your first unfilled slot. Pick a category and it fills the next N slots, then
-// advances. The ‹ › arrows (or tapping any cell of the day strip) move the fill point anywhere in the last week,
-// including slots that are already filled, so you can fix or add to things before and after.
+// Backfill: the fill point starts at your first unfilled slot (or right now, when you're caught up). Pick a category and it fills
+// the next N slots, then advances. The ‹ › arrows (or tapping any cell of the day strip) move the fill point anywhere from a week
+// ago to the end of today, including slots that are already filled, so you can fix things or fill ahead.
 export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, setField, startDate }) {
   const [mult, setMult] = useState(1)
   const [cursor, setCursor] = useState(null)   // { date, idx } the fill point you moved to; null = follow the first unfilled slot
   const [typed, setTyped] = useState('')     // desktop quick fill: digits you've typed, committed with Enter
   const [stripRef, stripW] = useWidth()
 
-  // every completed half-hour of the last week, oldest first
+  // every half-hour of the last week up to the end of today, oldest first. The ones that haven't finished yet (the one you're in, and
+  // later today) are flagged `future`: you can fill them, but they never count as "unfilled".
   const { seq, pending, lastFilled, autoPos } = useMemo(() => {
     const t = today(), cur = currentSlot()
     const seq = []
     for (let o = LOOKBACK_DAYS; o >= 0; o--) {
       const date = addDays(t, -o)
       if (startDate && date < startDate) continue         // before you started tracking
-      for (let i = 0; i < SLOTS; i++) {
-        if (o === 0 && i >= cur) break          // current slot is still in progress
-        seq.push({ date, idx: i, id: days[date]?.slots[i] || '' })
-      }
+      for (let i = 0; i < SLOTS; i++) seq.push({ date, idx: i, id: days[date]?.slots[i] || '', future: o === 0 && i >= cur })
     }
-    let k = seq.length - 1
-    while (k >= 0 && !seq[k].id) k--
-    return { seq, pending: seq.slice(k + 1), lastFilled: k >= 0 ? seq[k] : null, autoPos: k + 1 }
+    let k = seq.length - 1                                // last filled slot that has already finished
+    while (k >= 0 && (seq[k].future || !seq[k].id)) k--
+    let a = k + 1                                         // the fill point: first unfilled slot after it (skipping slots you filled ahead)
+    while (a < seq.length && seq[a].id) a++
+    return { seq, pending: seq.slice(k + 1).filter(s => !s.future), lastFilled: k >= 0 ? seq[k] : null, autoPos: a }
   }, [days, startDate])
 
   // where the fill point is, as an index into seq (seq.length = nothing left to fill)
@@ -56,11 +57,13 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
 
   // Desktop keyboard: ← / → move the fill point; type a category number (8.1) and press Enter to fill with it.
   const api = useRef({})
+  const typedId = resolveTyped(lookup, typed)
   // Fill the outlined slots with the typed category, then carry on forward (dir 1, as usual) or back to the slot before (dir -1).
   const commitTyped = dir => {
-    if (!lookup[typed] || !run.length) return
+    const id = resolveTyped(lookup, typed)
+    if (!id || !run.length) return
     const start = pos
-    apply(typed)
+    apply(id)
     setTyped('')
     if (dir < 0) setCursor(at(Math.max(0, start - 1)))
   }
@@ -87,10 +90,10 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
   const stripDate = run[0]?.date || today()
   const runSet = new Set(run.filter(s => s.date === stripDate).map(s => s.idx))
   const pendSet = new Set(pending.filter(s => s.date === stripDate).map(s => s.idx))
-  const pickSet = new Set(seq.filter(s => s.date === stripDate).map(s => s.idx))      // any completed slot of that day can be tapped
+  const pickSet = new Set(seq.filter(s => s.date === stripDate).map(s => s.idx))      // any slot of that day (even later today) can be tapped
   const nowIdx = stripDate === today() ? Math.min(SLOTS - 1, currentSlot()) : null
 
-  const prevId = manual ? (pos > 0 ? seq[pos - 1].id : '') || lastFilled?.id : lastFilled?.id
+  const prevId = (pos > 0 ? seq[pos - 1].id : '') || lastFilled?.id
   let lastDate = ''
   return (
     <div className="blitz">
@@ -110,18 +113,18 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
       </div>
 
       <div className={'qf' + (typed ? ' typing' : '')}>
-        <span className="qf-keys">← → or Tab / Shift+Tab move · type a number, then Enter or Tab to fill</span>
+        <span className="qf-keys">← → or Tab / Shift+Tab move · type a number, then Enter or Tab to fill (the dot is optional: 81 = 8.1)</span>
         {typed && (
           <span className="qf-typed">
             <b>{typed}</b>
-            {lookup[typed]
-              ? <><i style={{ background: lookup[typed].color }} />{lookup[typed].name} <kbd>Enter</kbd> / <kbd>Tab</kbd> fills</>
+            {typedId
+              ? <><i style={{ background: lookup[typedId].color }} />{typedId !== typed && <b>{typedId}</b>} {lookup[typedId].name} <kbd>Enter</kbd> / <kbd>Tab</kbd> fills</>
               : <span className="qf-bad">no category “{typed}”</span>}
           </span>
         )}
       </div>
 
-      {pending.length === 0 && <div className="done">✓ all caught up — nothing unfilled since your last entry. Use ‹ › to fix earlier slots.</div>}
+      {pending.length === 0 && <div className="done">✓ all caught up — nothing unfilled since your last entry. The fill point is on right now (you can fill ahead too); use ‹ › to move it, or fix earlier slots.</div>}
 
       <div className="blitz-actions">
         {prevId && run.length > 0 && (

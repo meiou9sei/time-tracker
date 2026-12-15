@@ -38,7 +38,7 @@ export default function App() {
   const clock = useRef(null)                   // stamps every edit; follows other devices' stamps so a slow clock can't lose an edit
   if (clock.current === null) clock.current = createClock({ load: loadClock, save: saveClock })
   const touchMeta = s => { metaU.current = { ...metaU.current, [s]: clock.current.next() }; saveMetaU(metaU.current); syncRef.current?.queueMeta(s) }
-  const [cloud, setCloud] = useState({ user: null, status: 'off', error: '', notice: '' })
+  const [cloud, setCloud] = useState({ user: null, status: 'off', error: '', notice: '', ready: false })   // ready: we know whether you're signed in (so the reminder doesn't flash while sign-in is still loading)
 
   const [genres, setGenresState] = useState(() => sortGenres(loadGenres()))
   const [days, setDays] = useState(() => pruneAll(loadAllDays(), today()))
@@ -65,6 +65,9 @@ export default function App() {
   const [catKb, setCatKbState] = useState(() => loadPref('catKb', 'number'))   // keyboard for category entry on touch screens
   const setCatKb = v => { setCatKbState(v); savePref('catKb', v) }
   const [shiftNote, setShiftNoteState] = useState(() => loadPref('shiftNote', 'on') !== 'off')   // Shift+N adds a cell note (a capital N can't start typing while it's on)
+  const [signinWarn, setSigninWarnState] = useState(() => loadPref('signinWarn', 'on') !== 'off')   // the "you're not signed in" reminder bar
+  const setSigninWarn = v => { setSigninWarnState(v); savePref('signinWarn', v ? 'on' : 'off') }
+  const [warnHidden, setWarnHidden] = useState(false)       // × hides it until the next time you open the app (or sign out again)
   const setShiftNote = v => { setShiftNoteState(v); savePref('shiftNote', v ? 'on' : 'off') }
   const setStartDate = v => { setStartDateState(v); savePref('start', v) }
   const viewYear = yearSetting === 'auto' ? thisYear : Number(yearSetting)
@@ -250,10 +253,10 @@ export default function App() {
         applyRemoteMeta: x => h().applyRemoteMeta(x), observe: x => h().observe(x),
       })
       unwatch = m.watchAuth(u => {
-        setCloud(c => ({ ...c, user: u ? { email: u.email, name: u.displayName, providers: u.providerData.map(p => p.providerId) } : null, error: u ? '' : c.error, notice: '' }))
+        setCloud(c => ({ ...c, ready: true, user: u ? { email: u.email, name: u.displayName, providers: u.providerData.map(p => p.providerId) } : null, error: u ? '' : c.error, notice: '' }))
         if (u) syncRef.current.start(u.uid); else syncRef.current.stop()
       })
-    }).catch(e => setCloud(c => ({ ...c, error: 'Cloud sync could not load: ' + (e.message || e) })))
+    }).catch(e => setCloud(c => ({ ...c, ready: true, error: 'Cloud sync could not load: ' + (e.message || e) })))
     return () => { dead = true; unwatch(); syncRef.current?.stop(); syncRef.current = null }
   }, [])
   const signIn = () => {
@@ -277,9 +280,19 @@ export default function App() {
       setCloud(c => ({ ...c, user: { ...c.user, providers: m.providerIds() }, notice: 'Done: you can now sign in with this email and password too, and it’s the same account and data.' })))),
   }
 
+  useEffect(() => { if (cloud.user) setWarnHidden(false) }, [cloud.user])
+  const showSigninWarn = signinWarn && cloud.ready && !cloud.user && !warnHidden
+  const goSignIn = () => { setSetupPane('data'); setNavTick(n => n + 1); setTab('settings') }
   const shared = { reflections, startDate, genres, lookup, days, fields, setSlots, setField, applyCells, undo, redo }
   return (
     <div className="app">
+      {showSigninWarn && (
+        <div className="signin-warn" role="alert">
+          <span><b>⚠ You're not signed in.</b> Your data is only saved on this device and is not syncing.</span>
+          <button className="go" onClick={goSignIn}>Sign in</button>
+          <button className="x" onClick={() => setWarnHidden(true)} aria-label="Hide this reminder" title="Hide until next time">✕</button>
+        </div>
+      )}
       <header>
         <h1 title={`${release.name} ${release.major}.${release.minor}`}>Time Tracker <span className="yr">{viewYear}</span></h1>
         {cloud.user && <span className={'cloud ' + cloud.status} title={`Cloud sync: ${cloud.status}${cloud.error ? ' (' + cloud.error + ')' : ''}`}>{cloud.status === 'error' ? '⚠' : cloud.status === 'syncing' ? '⟳' : '☁'}</span>}
@@ -297,7 +310,7 @@ export default function App() {
         {tab === 'stats' && <Stats reflections={reflections} setReflection={setReflection} startDate={startDate} genres={genres} lookup={lookup} days={days} viewYear={viewYear} fields={fields} />}
         {tab === 'notes' && <Notes key={'n' + navTick} initialView={notesView} notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={fields} onOpen={openInGrid} />}
         {tab === 'trends' && <Trends startDate={startDate} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'settings' && <Settings key={'s' + navTick} shiftNote={shiftNote} setShiftNote={setShiftNote} initialPane={setupPane} emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
+        {tab === 'settings' && <Settings key={'s' + navTick} signinWarn={signinWarn} setSigninWarn={setSigninWarn} shiftNote={shiftNote} setShiftNote={setShiftNote} initialPane={setupPane} emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
         </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Screens">

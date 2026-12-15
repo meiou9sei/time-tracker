@@ -7,6 +7,15 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-14 17:38 — Dawn 1.9
+
+Subject: Sheets-style Ctrl+arrows, dot-free categories, sign-in reminder, Backfill fills ahead
+
+- Added: Backfill can fill right now and ahead: the half-hour you're in and every later slot today are no longer locked. When you're caught up, the fill point rests on the current slot, and it skips over slots you've already filled ahead. Slots that haven't happened yet never count as "unfilled". › goes up to 23:30 today (tomorrow stays locked), and you can tap any slot on the day strip.
+- Added: a bright warning bar at the very top when you're not signed in ("Your data is only saved on this device and is not syncing"), with a Sign in button that opens Settings → Data & history. The ✕ hides it until you next open the app (or sign out again). Settings → General → Sign-in reminder switches it off.
+- Added: the dot is optional when typing a category: 42 means 4.2, 81 means 8.1. It works in the Grid's category list (the match goes first, so Enter or Tab fills it, and Done on a phone keyboard too) and in Backfill's type-a-number box. If a shorthand could mean two categories (like 111 for 1.11 or 11.1), it isn't guessed; type the dot.
+- Changed: in the Grid, Ctrl+arrow (⌘+arrow on a Mac) now jumps like Google Sheets: to the end of a run of filled cells, or to the next filled cell, instead of always going to the edge of the month. Ctrl+Shift+arrow selects along the way.
+
 ## Packed 2026-12-05 20:16 — Dawn 1.8
 
 Subject: Home-screen icon and iOS app tags
