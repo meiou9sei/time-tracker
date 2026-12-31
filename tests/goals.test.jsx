@@ -2,7 +2,7 @@ import { w, errors } from './setup.js'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { FIXTURE_GOALS } from './goalsFixture.js'
-import { DEFAULT_GOALS, START_COLUMNS, cleanGoals, daysBetween } from '../src/utils/goals.js'
+import { DEFAULT_GOALS, START_COLUMNS, cleanGoals, daysBetween, targetProgress } from '../src/utils/goals.js'
 import { sampleData, SAMPLE_AS_OF } from '../src/utils/goalsSample.js'
 import { planMeta } from '../src/utils/syncCore.js'
 import { exportJSON, importJSON } from '../src/utils/storage.js'
@@ -12,6 +12,9 @@ const ok = (n, c, x = '') => { console.log(c ? 'OK  ' : 'FAIL', n, c ? '' : x); 
 
 ok('a new app starts with NO pre-filled goals (nothing personal ships in the app)', DEFAULT_GOALS.length === 0)
 ok('cleaning keeps a target and drops a broken one', (() => { const c = cleanGoals([{ id: 't', kind: 'target', name: 'T', field: 'f', start: '2027-01-01', end: '2027-02-01', target: '5' }, { kind: 'target', name: 'no id' }]); return c.length === 1 && c[0].target === 5 })())
+ok('a target can start from a number you already reached: 250 of 700, even pace by day 50 of 100 is 475, and the bar runs 0 → 700 (so it starts 36% full)', (() => { const t = { start: '2027-01-01', end: '2027-04-10', field: 'm', mode: 'sum', from: 250, target: 700 }; const none = targetProgress(t, {}, '2027-02-19'); const some = targetProgress(t, { '2027-01-05': { m: '50' } }, '2027-02-19'); return none.actual === 250 && Math.round(none.pct) === 36 && Math.round(none.expected) === 475 && some.actual === 300 && Math.round(some.pct) === 43 && Math.round(some.markPct) === 68 && some.diff === 300 - some.expected })())
+ok('optionally the bar can start at the starting number: 250 → 700 is empty, then 300 is 11% full', (() => { const t = { start: '2027-01-01', end: '2027-04-10', field: 'm', mode: 'sum', from: 250, target: 700, barFrom: true }; const a = targetProgress(t, {}, '2027-02-19'), b = targetProgress(t, { '2027-01-05': { m: '50' } }, '2027-02-19'); return a.pct === 0 && Math.round(b.pct) === 11 && Math.round(b.markPct) === 50 })())
+ok('cleaning keeps a target\'s starting number', cleanGoals([{ id: 't', kind: 'target', field: 'f', from: '250', target: 700 }])[0].from === 250)
 ok('cleaning keeps the archived date', cleanGoals([{ id: 'a', name: 'A', archived: '2027-12-31', items: [{ text: 'x', done: true }] }])[0].archived === '2027-12-31')
 ok('the B2 exam countdown is 103 days from Jan 24', daysBetween(SAMPLE_AS_OF, '2027-05-07') === 103)
 ok('goals are a sync section: new goals upload, newer cloud goals are adopted', planMeta({ goals: FIXTURE_GOALS }, {}, {}).upload.includes('goals') && planMeta({ goals: [] }, { goals: 1 }, { goals: [{ id: 'x' }], goals_u: 5 }).adopt.goals?.u === 5)
@@ -136,18 +139,33 @@ try {
   ok('a column can be moved right (table and saved fields follow)', colNames()[0] === c0[1] && colNames()[1] === c0[0] && savedFields().filter(f => f.where === 'goals')[0].name === c0[1], colNames().join('|'))
   await click(host.querySelector('.gt-actions [aria-label="Move column left"]'))
   ok('…and back left', colNames().join('|') === c0.join('|'))
+  // archiving columns
+  const cn = () => [...host.querySelectorAll('.gt th.rot')].map(t => t.textContent)
+  const nBefore = cn().length
+  await click([...host.querySelectorAll('.gt th.rot')].find(t => t.textContent === 'Journaled').querySelector('button'))
+  await click(host.querySelector('.gt-actions [title^="Hide this column"]'))
+  ok('Archive takes a column out of the table and files it under "Archived columns (1)", entries kept', cn().length === nBefore - 1 && !cn().includes('Journaled') && /Archived columns \(1\)/.test(host.textContent) && !!savedFields().find(f => f.name === 'Journaled').archived)
+  ok('…and an archived column does not come back on the time grid', savedFields().find(f => f.name === 'Journaled').where === 'goals')
+  await click(host.querySelector('[data-archived-col] button'))
+  ok('Restore brings it back into the table', cn().includes('Journaled') && !host.querySelector('[data-archived-col]'))
   // real targets
   const gym = savedFields().find(f => f.where === 'goals' && f.type === 'yesno')
   await click(btn('＋ Add a target'))
   const tEdit = () => host.querySelector('.g-side .g-editor')
   ok('＋ Add a target saves a target and opens its editor', saved().some(g => g.kind === 'target') && !!tEdit())
   await type(tEdit().querySelector('[aria-label="Target start"]'), '2026-12-01'); await type(tEdit().querySelector('[aria-label="Target end"]'), '2027-02-28'); await type(tEdit().querySelector('[aria-label="Target number"]'), '20')
+  await type(tEdit().querySelector('[aria-label="Target starting number"]'), '5')
+  await click(tEdit().querySelector('[aria-label="Bar starts at my starting number"]'))
   await click(tEdit().querySelector('[aria-label="Tint Pink"]'))
   const tg = saved().find(g => g.kind === 'target')
-  ok('the target keeps its dates, number and tint', tg.start === '2026-12-01' && tg.end === '2027-02-28' && tg.target === 20 && tg.tint === 'pink' && tg.field === gym.id)
+  ok('the target keeps its dates, number, starting number and tint', tg.from === 5 && tg.barFrom === true && tg.start === '2026-12-01' && tg.end === '2027-02-28' && tg.target === 20 && tg.tint === 'pink' && tg.field === gym.id)
   ok('its card shows progress, the date range and pace', /\/20/.test(host.querySelector('[data-target]').textContent) && /→/.test(host.querySelector('[data-target]').textContent) && /pace/.test(host.querySelector('[data-target]').textContent) && !!host.querySelector('.g-target.tinted'), host.querySelector('[data-target]')?.textContent)
   ok('targets do not show up as checklists, and sit beside the table', !host.querySelector('.g-grid [data-target]') && !!host.querySelector('.g-split .g-side [data-target]'))
   await click(btn('Done'))
+  await click(host.querySelector('[aria-label^="Edit target"]')); await click([...host.querySelectorAll('.g-side .g-editor-btns button')].find(b => b.textContent === 'Archive'))
+  ok('Archive retires a target into "Archived targets (1)" with its final count', !host.querySelector('.g-targets [data-target]') && /Archived targets \(1\)/.test(host.textContent) && !!saved().find(g => g.kind === 'target').archived && /\/20/.test(host.querySelector('[data-archived-target]').textContent))
+  await click([...host.querySelectorAll('[data-archived-target] button')].find(b => b.textContent === 'Restore'))
+  ok('Restore brings the target back', !!host.querySelector('.g-targets [data-target]') && !host.querySelector('[data-archived-target]'))
   await click(host.querySelector('[aria-label^="Edit target"]')); await click(host.querySelector('.g-side .g-editor-btns .danger'))
   ok('a target can be deleted', !saved().some(g => g.kind === 'target'))
   answers.push('Gym'); await click(btn('＋ Yes/No column'))

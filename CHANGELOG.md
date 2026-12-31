@@ -7,6 +7,11 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-31 01:33 — Dawn 1.13
+
+- Added: a target can have a **starting number** (e.g. 250 lessons already done, target 700). Progress counts from there, the bar runs from 0 to the target (so 250 of 700 starts about a third full), and the even-pace marker is measured from your starting number. A checkbox (shown once you set a starting number) makes the bar start at that number instead of 0.
+- Added: **Archive** for Goals targets (in the target's editor) and for day-by-day columns (select the column, then Archive). They move into collapsed "Archived targets" / "Archived columns" lists with the date and a Restore button; nothing is deleted, so a column's entries come back with it.
+
 ## Packed 2026-12-31 01:19 — Dawn 1.12
 
 - Added: reorder on the Goals page. A checklist's ✎ editor and a target's editor have ↑ ↓ buttons, and a selected table column has ◀ ▶ to move it left or right.

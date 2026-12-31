@@ -28,8 +28,8 @@ export function cleanGoals(list) {
     items: g.items.filter(i => i && i.text != null).map(i => ({ text: String(i.text), done: !!i.done })),
   }))
   const tg = list.filter(g => isTarget(g) && g.id && g.field).map(g => ({
-    id: String(g.id), kind: 'target', name: String(g.name ?? ''), field: String(g.field), start: String(g.start || ''), end: String(g.end || ''), target: Number(g.target) || 0,
-    ...(TINTS.some(t => t.id === g.tint) ? { tint: g.tint } : {}),
+    id: String(g.id), kind: 'target', name: String(g.name ?? ''), field: String(g.field), start: String(g.start || ''), end: String(g.end || ''), target: Number(g.target) || 0, ...(Number(g.from) ? { from: Number(g.from) } : {}), ...(g.barFrom ? { barFrom: true } : {}),
+    ...(typeof g.archived === 'string' && g.archived ? { archived: g.archived } : {}), ...(TINTS.some(t => t.id === g.tint) ? { tint: g.tint } : {}),
   }))
   return ok.length || tg.length || list.length === 0 ? [...ok, ...tg] : DEFAULT_GOALS
 }
@@ -46,16 +46,20 @@ export const tintColor = id => TINTS.find(t => t.id === id)?.c
 // A target measures a column over a date range: add up a number column ('sum') or count the days a Yes/No column says yes ('count').
 // -> { actual, target, pct, expected (where you "should" be today if you went at an even pace), diff (actual - expected), daysLeft }
 export function targetProgress(t, days, asOf) {
-  if (!t.start || !t.end || t.end < t.start) return { actual: 0, target: t.target, pct: 0, expected: 0, diff: 0, daysLeft: 0, bad: true }
+  if (!t.start || !t.end || t.end < t.start) return { actual: Number(t.from) || 0, target: t.target, pct: 0, markPct: 0, expected: 0, diff: 0, daysLeft: 0, bad: true }
   const total = daysBetween(t.start, t.end) + 1
   const upTo = asOf < t.end ? asOf : t.end
-  let actual = 0
+  const from = Number(t.from) || 0                       // the number you were already at when the target begins (e.g. 250 lessons done)
+  let actual = from
   for (let d = t.start; d <= upTo; d = addDay(d)) {
     const v = days[d]?.[t.field]
     if (t.mode === 'count') { if (v === 'y') actual++ } else { const n = parseFloat(v); if (!isNaN(n)) actual += n }
   }
   const elapsed = Math.max(0, Math.min(total, daysBetween(t.start, asOf) + 1))
-  const expected = (t.target * elapsed) / total
-  return { actual, target: t.target, pct: t.target > 0 ? Math.min(100, (actual / t.target) * 100) : 0, expected, diff: actual - expected, daysLeft: Math.max(0, daysBetween(asOf, t.end)) }
+  const expected = from + ((t.target - from) * elapsed) / total
+  // the bar runs 0 → target (so 250 of 700 starts about a third full), or, if you choose, from your starting number → target
+  const base = t.barFrom ? from : 0, span = t.target - base
+  const frac = x => (span > 0 ? Math.max(0, Math.min(100, ((x - base) / span) * 100)) : 0)
+  return { actual, from, target: t.target, pct: frac(actual), markPct: frac(expected), expected, diff: actual - expected, daysLeft: Math.max(0, daysBetween(asOf, t.end)) }
 }
 function addDay(d) { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + 1); const p = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}` }

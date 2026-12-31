@@ -83,13 +83,13 @@ function TargetCard({ t, p, ro, onEdit }) {
   return (
     <div className={'g-target' + (done ? ' hit' : p.diff < 0 ? ' behind' : ' ahead') + (t.tint ? ' tinted' : '')} data-target={t.id} style={t.tint ? { '--tint': tintColor(t.tint) } : undefined}>
       <div className="g-top"><b className="g-name">{t.name}</b><span className="g-count">{fmt(p.actual)}/{t.target}</span>{!ro && <button className="g-edit" onClick={onEdit} aria-label={`Edit target ${t.name}`} title="Edit">✎</button>}</div>
-      <div className="g-bar"><i style={{ width: p.pct + '%' }} /><u style={{ left: Math.min(100, p.target > 0 ? (p.expected / p.target) * 100 : 0) + '%' }} title="where an even pace would have you today" /></div>
-      <div className="g-due">{p.bad ? 'Set a start and end date' : `${fmtDate(t.start)} → ${fmtDate(t.end)} · ${p.daysLeft} days left · ${done ? 'target reached 🎉' : `${fmt(Math.abs(p.diff))} ${t.unit || ''} ${p.diff < 0 ? 'behind' : 'ahead of'} pace`}`}</div>
+      <div className="g-bar"><i style={{ width: p.pct + '%' }} /><u style={{ left: p.markPct + '%' }} title="where an even pace would have you today" /></div>
+      <div className="g-due">{p.bad ? 'Set a start and end date' : `${p.from ? `from ${p.from} · ` : ''}${fmtDate(t.start)} → ${fmtDate(t.end)} · ${p.daysLeft} days left · ${done ? 'target reached 🎉' : `${fmt(Math.abs(p.diff))} ${t.unit || ''} ${p.diff < 0 ? 'behind' : 'ahead of'} pace`}`}</div>
     </div>
   )
 }
 
-function TargetEdit({ t, fields, upd, del, close, move, canUp, canDown }) {
+function TargetEdit({ t, fields, upd, del, close, move, canUp, canDown, archive }) {
   const pick = fields.filter(f => f.type !== 'text' && f.id !== 'notes')
   return (
     <div className="g-editor">
@@ -102,11 +102,14 @@ function TargetEdit({ t, fields, upd, del, close, move, canUp, canDown }) {
       </label>
       <label className="gf"><span>Start date</span><input type="date" aria-label="Target start" value={t.start} onChange={e => upd({ start: e.target.value })} /></label>
       <label className="gf"><span>End date</span><input type="date" aria-label="Target end" value={t.end} onChange={e => upd({ end: e.target.value })} /></label>
-      <label className="gf"><span>Target (total by the end date)</span><input inputMode="decimal" aria-label="Target number" value={t.target || ''} onChange={e => upd({ target: parseFloat(e.target.value) || 0 })} /></label>
+      <label className="gf"><span>Starting number (already done before the start date, optional)</span><input inputMode="decimal" aria-label="Target starting number" value={t.from || ''} onChange={e => upd({ from: parseFloat(e.target.value) || 0 })} placeholder="0" /></label>
+      {!!t.from && <label className="check"><input type="checkbox" aria-label="Bar starts at my starting number" checked={!!t.barFrom} onChange={e => upd({ barFrom: e.target.checked })} /> Start the progress bar at my starting number (instead of 0)</label>}
+      <label className="gf"><span>Target (the number you want to reach by the end date)</span><input inputMode="decimal" aria-label="Target number" value={t.target || ''} onChange={e => upd({ target: parseFloat(e.target.value) || 0 })} /></label>
       <div className="gf"><span>Tint</span><Tints value={t.tint} onPick={c => upd({ tint: c })} /></div>
       <div className="g-editor-btns">
         <button onClick={close}>Done</button>
         <Order onMove={move} canBack={canUp} canFwd={canDown} />
+        <button onClick={archive} title="Retire this target and keep it under Archived">Archive</button>
         <button className="danger" onClick={() => { if (confirm(`Delete the target “${t.name}”?`)) del() }}>Delete</button>
       </div>
     </div>
@@ -197,14 +200,17 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
   const lists = data.goals.filter(g => !isTarget(g))
   const archived = lists.filter(g => g.archived)
   const shown = lists.filter(g => !g.archived)
-  const targets = sample ? data.targets : goals.filter(isTarget)
+  const allTargets = sample ? data.targets : goals.filter(isTarget)
+  const targets = allTargets.filter(t => !t.archived)
+  const archivedTargets = allTargets.filter(t => t.archived)
   const [editingT, setEditingT] = useState(null)
-  const cols = data.fields.filter(f => f.where === 'goals')
+  const cols = data.fields.filter(f => f.where === 'goals' && !f.archived)
+  const archivedCols = data.fields.filter(f => f.where === 'goals' && f.archived)
   const movable = fields.filter(f => f.where !== 'goals' && f.id !== 'notes')
   const ro = sample
   const toggleSample = () => { const next = !sample; setSample(next); setEditing(null); setSel(null); const d = next ? SAMPLE_AS_OF : today(); setYm([+d.slice(0, 4), +d.slice(5, 7) - 1]) }
   const upd = id => patch => setGoals(goals.map(g => (g.id === id ? { ...g, ...patch } : g)))
-  const selField = sel && fields.find(f => f.id === sel)
+  const selField = sel && fields.find(f => f.id === sel && !f.archived)
 
   const addCol = type => {
     const name = prompt(type === 'yesno' ? 'Name of the Yes/No column (e.g. Gym)' : type === 'number' ? 'Name of the number column (e.g. Pages read)' : 'Name of the text column')
@@ -271,10 +277,28 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
               {targets.map(t0 => { const ft = fields.find(f => f.id === t0.field)?.type; const t = sample ? t0 : { ...t0, mode: ft === 'yesno' ? 'count' : 'sum', unit: ft === 'yesno' ? 'days' : '' }; return (
                 <div key={t.id} className="g-wrap">
                   <TargetCard t={t} p={targetProgress(t, data.days, asOf)} ro={ro} onEdit={() => setEditingT(editingT === t0.id ? null : t0.id)} />
-                  {!ro && editingT === t0.id && <TargetEdit t={t0} move={d => setGoals(moveAmong(goals, targets, t0.id, d))} canUp={targets.findIndex(x => x.id === t0.id) > 0} canDown={targets.findIndex(x => x.id === t0.id) < targets.length - 1} fields={fields} upd={patch => setGoals(goals.map(g => (g.id === t0.id ? { ...g, ...patch } : g)))} del={() => { setGoals(goals.filter(g => g.id !== t0.id)); setEditingT(null) }} close={() => setEditingT(null)} />}
+                  {!ro && editingT === t0.id && <TargetEdit t={t0} archive={() => { setGoals(goals.map(g => (g.id === t0.id ? { ...g, archived: today() } : g))); setEditingT(null) }} move={d => setGoals(moveAmong(goals, targets, t0.id, d))} canUp={targets.findIndex(x => x.id === t0.id) > 0} canDown={targets.findIndex(x => x.id === t0.id) < targets.length - 1} fields={fields} upd={patch => setGoals(goals.map(g => (g.id === t0.id ? { ...g, ...patch } : g)))} del={() => { setGoals(goals.filter(g => g.id !== t0.id)); setEditingT(null) }} close={() => setEditingT(null)} />}
                 </div>
               ) })}
             </div>
+            {archivedTargets.length > 0 && (
+              <details className="g-archived">
+                <summary>Archived targets ({archivedTargets.length})</summary>
+                <ul>
+                  {archivedTargets.map(t => {
+                    const ft = fields.find(f => f.id === t.field)?.type
+                    const p = targetProgress({ ...t, mode: ft === 'yesno' ? 'count' : 'sum' }, data.days, t.archived < t.end ? t.archived : t.end)
+                    return (
+                      <li key={t.id} data-archived-target={t.id}>
+                        <span><b>{t.name}</b> <small>{Math.round(p.actual * 10) / 10}/{t.target} · archived {new Date(t.archived + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</small></span>
+                        <button onClick={() => setGoals(goals.map(g => (g.id === t.id ? { ...g, archived: '' } : g)))}>Restore</button>
+                        <button className="danger" onClick={() => { if (confirm(`Delete the target “${t.name}” for good?`)) setGoals(goals.filter(g => g.id !== t.id)) }}>Delete</button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </details>
+            )}
             {!ro && (
               <div className="goals-add">
                 <button onClick={() => {
@@ -287,11 +311,25 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
             )}
           </aside>
         </div>
+        {archivedCols.length > 0 && (
+          <details className="g-archived">
+            <summary>Archived columns ({archivedCols.length})</summary>
+            <ul>
+              {archivedCols.map(f => (
+                <li key={f.id} data-archived-col={f.id}>
+                  <span><b>{f.name}</b> <small>archived {new Date(f.archived + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · its entries are kept</small></span>
+                  {!ro && <button onClick={() => patchField(f.id, { archived: undefined })}>Restore</button>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {!ro && selField && (
           <div className="gt-actions" role="group" aria-label={`Column ${selField.name}`}>
             <b>{selField.name}</b>
             <button onClick={() => { const n = prompt('Rename the column', selField.name); if (n && n.trim()) patchField(selField.id, { name: n.trim() }) }}>Rename</button>
             <Order onMove={d => setFields(moveAmong(fields, cols, selField.id, d))} canBack={cols.findIndex(f => f.id === selField.id) > 0} canFwd={cols.findIndex(f => f.id === selField.id) < cols.length - 1} back="◀" fwd="▶" backLabel="Move column left" fwdLabel="Move column right" />
+            <button onClick={() => { patchField(selField.id, { archived: today() }); setSel(null) }} title="Hide this column and keep it under Archived columns (nothing is deleted)">Archive</button>
             <button onClick={() => { patchField(selField.id, { where: undefined }); setSel(null) }}>Move back to the time grid</button>
             <Tints value={selField.tint} onPick={t => patchField(selField.id, { tint: t || undefined })} />
           </div>
