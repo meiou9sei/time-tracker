@@ -1,13 +1,13 @@
 // Cloud sync logic, kept free of any Firebase imports so it can be tested with a fake Firestore.
 // Local storage stays the source of truth for the UI; this layer mirrors it to Firestore:
 //   timetracker/{uid}/months/{YYYY-MM}  -> { days: { 'YYYY-MM-DD': { slots, <fieldId>…, _c, _u } } }
-//   timetracker/{uid}/meta/main         -> { genres, fields, reflections, notes, <section>_u … }
+//   timetracker/{uid}/meta/main         -> { genres, fields, reflections, notes, goals, <section>_u … }
 // Every cell of a day carries the stamp of its last edit (see merge.js); when the same day differs on two devices the days are
 // merged cell by cell, newer stamp wins, so edits to different cells of one day are both kept.
 
 import { maxStamp, mergeDay, sameDay } from './merge.js'
 
-export const SECTIONS = ['genres', 'fields', 'reflections', 'notes']
+export const SECTIONS = ['genres', 'fields', 'reflections', 'notes', 'goals']
 export const monthOf = date => date.slice(0, 7)
 const clone = x => JSON.parse(JSON.stringify(x))      // also drops `undefined`, which Firestore rejects
 

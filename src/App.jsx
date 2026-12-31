@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildLookup, sortGenres } from './utils/categories.js'
-import { loadAllDays, loadGenres, saveDay, saveGenres, emptyDay, loadTheme, saveTheme, loadPref, savePref, loadNotes, saveNotes, loadFields, saveFields, loadReflections, saveReflections, loadMetaU, saveMetaU, loadKnown, saveKnown, removeDay, clearAllDays, loadClock, saveClock } from './utils/storage.js'
+import { loadAllDays, loadGenres, saveDay, saveGenres, emptyDay, loadTheme, saveTheme, loadPref, savePref, loadNotes, saveNotes, loadFields, saveFields, loadReflections, saveReflections, loadGoals, saveGoals, loadMetaU, saveMetaU, loadKnown, saveKnown, removeDay, clearAllDays, loadClock, saveClock } from './utils/storage.js'
 import { createClock } from './utils/clock.js'
 import { today } from './utils/time.js'
 import { applyEdit, maxStamp, pruneAll, pruneT, touchCells } from './utils/merge.js'
@@ -12,6 +12,8 @@ import Settings from './components/Settings.jsx'
 import Stats from './components/Stats.jsx'
 import YearView from './components/YearView.jsx'
 import Trends from './components/Trends.jsx'
+import Goals from './components/Goals.jsx'
+import { cleanGoals } from './utils/goals.js'
 import Notes from './components/Notes.jsx'
 import release from './release.json'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -24,6 +26,7 @@ const TABS = [
   ['year', '▤ Year'],
   ['stats', '📊 Stats'],
   ['trends', '📈 Trends'],
+  ['goals', '🎯 Goals'],
   ['notes', '📝 Notes'],
   ['settings', '⚙ Settings'],
 ]
@@ -46,6 +49,8 @@ export default function App() {
   const [theme, setThemeState] = useState(() => { const t = loadTheme(); return isKnownTheme(t) ? t : 'system' })   // 'dark' | 'light' | 'system' | a fun style (utils/themes.js)
   const thisYear = new Date().getFullYear()
   const [fields, setFieldsState] = useState(() => withNotesField(loadFields()))
+  const [goals, setGoalsState] = useState(() => loadGoals())
+  const setGoals = g => { setGoalsState(g); saveGoals(g); touchMeta('goals') }
   const setFields = f => { const g = withNotesField(f); setFieldsState(g); saveFields(g); touchMeta('fields') }
   const [reflections, setReflectionsState] = useState(loadReflections)   // month / week / year reflections
   const setReflection = (key, text) => {
@@ -194,9 +199,10 @@ export default function App() {
     daysRef.current = { ...daysRef.current, ...incoming }
     setDays(daysRef.current)
   }
-  const replaceAll = (g, d, n, f, r) => {
+  const replaceAll = (g, d, n, f, r, gl) => {
     clearLog()
     setGenres(g)
+    if (Array.isArray(gl)) setGoals(cleanGoals(gl))
     if (r && typeof r === 'object') { setReflectionsState(r); saveReflections(r); touchMeta('reflections') }
     if (Array.isArray(f)) setFields(f)
     if (typeof n === 'string') setNotes(n)
@@ -210,7 +216,7 @@ export default function App() {
   }
 
   // ---- cloud sync: what the sync layer needs from the app, and what it tells us
-  metaVals.current = { genres, fields, reflections, notes }
+  metaVals.current = { genres, fields, reflections, notes, goals }
   handlers.current = {
     getDays: () => daysRef.current,
     getMeta: () => ({ values: metaVals.current, u: metaU.current }),
@@ -236,6 +242,7 @@ export default function App() {
         else if (section === 'fields') { const g = withNotesField(value); setFieldsState(g); saveFields(g) }
         else if (section === 'reflections') { setReflectionsState(value); saveReflections(value) }
         else if (section === 'notes') { setNotesState(value); saveNotes(value) }
+        else if (section === 'goals') { const gl = cleanGoals(value); setGoalsState(gl); saveGoals(gl) }
         metaU.current = { ...metaU.current, [section]: u }
       }
       saveMetaU(metaU.current)
@@ -283,7 +290,8 @@ export default function App() {
   useEffect(() => { if (cloud.user) setWarnHidden(false) }, [cloud.user])
   const showSigninWarn = signinWarn && cloud.ready && !cloud.user && !warnHidden
   const goSignIn = () => { setSetupPane('data'); setNavTick(n => n + 1); setTab('settings') }
-  const shared = { reflections, startDate, genres, lookup, days, fields, setSlots, setField, applyCells, undo, redo }
+  const gridFields = useMemo(() => fields.filter(f => f.where !== 'goals'), [fields])      // fields that live on the Goals page aren't columns in the Grid
+  const shared = { reflections, startDate, genres, lookup, days, fields: gridFields, setSlots, setField, applyCells, undo, redo }
   return (
     <div className="app">
       {showSigninWarn && (
@@ -308,9 +316,10 @@ export default function App() {
         {tab === 'grid' && <Grid key={'g' + navTick} {...shared} viewYear={viewYear} dayStyle={dayStyle} catKb={catKb} setCatKb={setCatKb} shiftNote={shiftNote} jump={jump} clearJump={() => setJump(null)} />}
         {tab === 'year' && <YearView key={'y' + navTick} jumpYear={yearJump} fields={fields} reflections={reflections} setReflection={setReflection} startDate={startDate} viewYear={viewYear} genres={genres} lookup={lookup} days={days} onOpen={openInGrid} />}
         {tab === 'stats' && <Stats reflections={reflections} setReflection={setReflection} startDate={startDate} genres={genres} lookup={lookup} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'notes' && <Notes key={'n' + navTick} initialView={notesView} notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={fields} onOpen={openInGrid} />}
+        {tab === 'notes' && <Notes key={'n' + navTick} initialView={notesView} notes={notes} setNotes={setNotes} days={days} lookup={lookup} fields={gridFields} onOpen={openInGrid} />}
+        {tab === 'goals' && <Goals goals={goals} setGoals={setGoals} days={days} fields={fields} setFields={setFields} setField={setField} />}
         {tab === 'trends' && <Trends startDate={startDate} days={days} viewYear={viewYear} fields={fields} />}
-        {tab === 'settings' && <Settings key={'s' + navTick} signinWarn={signinWarn} setSigninWarn={setSigninWarn} shiftNote={shiftNote} setShiftNote={setShiftNote} initialPane={setupPane} emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
+        {tab === 'settings' && <Settings key={'s' + navTick} goals={goals} signinWarn={signinWarn} setSigninWarn={setSigninWarn} shiftNote={shiftNote} setShiftNote={setShiftNote} initialPane={setupPane} emailAuth={emailAuth} cloud={cloud} onSignIn={signIn} onSignOut={signOutCloud} onResync={() => syncRef.current?.resync()} log={logRef.current} onRevert={revertEntry} onClearLog={clearLog} catKb={catKb} setCatKb={setCatKb} reflections={reflections} startDate={startDate} setStartDate={setStartDate} fields={fields} setFields={setFields} notes={notes} theme={theme} setTheme={setTheme} yearSetting={yearSetting} setYearSetting={setYearSetting} dayStyle={dayStyle} setDayStyle={setDayStyle} genres={genres} setGenres={setGenres} onRenumber={onRenumber} days={days} importDays={importDays} replaceAll={replaceAll} />}
         </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Screens">
@@ -318,7 +327,7 @@ export default function App() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>
         ))}
       </nav>
-      {searchOpen && <Search data={{ days, reflections, notes, genres, fields, lookup }} onOpen={openResult} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <Search data={{ days, reflections, notes, genres, fields: gridFields, lookup }} onOpen={openResult} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }

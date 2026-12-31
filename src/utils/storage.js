@@ -10,6 +10,7 @@
 import { SLOTS } from './time.js'
 import { DEFAULT_GENRES } from './categories.js'
 import { DEFAULT_FIELDS } from './cells.js'
+import { DEFAULT_GOALS, cleanGoals } from './goals.js'
 
 const GENRES = 'tt:genres'
 const INDEX = 'tt:index'
@@ -44,8 +45,8 @@ export function saveDay(date, day) {
   if (!idx.has(date)) { idx.add(date); localStorage.setItem(INDEX, JSON.stringify([...idx].sort())) }
 }
 
-export function exportJSON(genres, days, notes = '', fields = DEFAULT_FIELDS, reflections = {}) {
-  return JSON.stringify({ version: 3, genres, days, notes, fields, reflections }, null, 1)
+export function exportJSON(genres, days, notes = '', fields = DEFAULT_FIELDS, reflections = {}, goals = null) {
+  return JSON.stringify({ version: 3, genres, days, notes, fields, reflections, ...(goals ? { goals } : {}) }, null, 1)
 }
 export function importJSON(text) {
   const o = JSON.parse(text)
@@ -64,6 +65,9 @@ export function saveNotes(t) { localStorage.setItem('tt:notes', t) }
 
 export function loadFields() { return read('tt:fields', DEFAULT_FIELDS) }
 export function saveFields(f) { localStorage.setItem('tt:fields', JSON.stringify(f)) }
+
+export function loadGoals() { return cleanGoals(read('tt:goals', DEFAULT_GOALS)) }
+export function saveGoals(g) { localStorage.setItem('tt:goals', JSON.stringify(g)) }
 
 export function loadReflections() { return read('tt:reflections', {}) }
 export function saveReflections(r) { localStorage.setItem('tt:reflections', JSON.stringify(r)) }

@@ -1,0 +1,97 @@
+/* Goals tab
+   Every rule here is scoped under .goals, so it can only affect this screen. */
+
+.goals .goals-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-bottom:10px; }
+.goals .goals-head .preview { margin-left:auto; }
+.goals .goals-sample { background:var(--hi); border:1px dashed var(--accent); border-radius:var(--radius); padding:8px 12px; margin-bottom:10px; }
+.goals .dim { color:var(--dim); }
+.goals .g-sec { margin-bottom:22px; }
+.goals .g-sec h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); }
+.goals .g-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; align-items:start; }
+.goals .goal { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; }
+.goals .g-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.goals .g-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+.goals .g-edit { padding:0 7px; font-size:13px; opacity:.6; }
+.goals .g-edit:hover { opacity:1; }
+.goals .g-items { list-style:none; margin:6px 0 0; padding:0; }
+.goals .g-items li { padding:2px 0; }
+.goals .g-items li label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+.goals .g-items li input { width:auto; }
+.goals .g-items li.done label { color:var(--dim); text-decoration:line-through; }
+
+.goals .g-editor { background:var(--bg); border:1px solid var(--accent); border-radius:var(--radius); padding:10px; margin-top:6px; display:grid; gap:8px; }
+.goals .gf { display:grid; gap:3px; font-size:12px; color:var(--dim); }
+.goals .gf-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.goals .g-editor-btns { display:flex; gap:8px; }
+.goals .g-editor-btns .danger { margin-left:auto; color:#e2604f; }
+.goals .goals-add { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.goals .goals-add .quiet { margin-left:auto; opacity:.7; }
+
+.goals .g-count { font-size:12px; color:var(--dim); }
+.goals .goal.all .g-name { color:#2fbf71; }
+.goals .g-due { font-size:12px; color:var(--dim); margin-bottom:4px; }
+.goals .g-due.late { color:#e2604f; font-weight:600; }
+.goals .gf input, .goals .gf textarea { width:100%; }
+
+/* the day-by-day table: dates down the left, a narrow column per goal, names written at an angle */
+.goals .gt-nav { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.goals .gt-scroll { overflow:auto; max-height:calc(100dvh - 210px); border:1px solid var(--line); border-radius:var(--radius); padding-right:60px; }
+.goals .gt table { border-collapse:separate; border-spacing:0; }
+.goals .gt th, .goals .gt td { padding:0; border-right:1px solid var(--grid-line); border-bottom:1px solid var(--grid-line); }
+.goals .gt thead th { position:sticky; top:0; z-index:3; background:var(--panel); }
+.goals .gt th.rot { height:150px; min-width:30px; width:30px; vertical-align:bottom; position:sticky; top:0; overflow:visible; border-right-color:transparent; }
+.goals .gt th.rot button { position:relative; display:block; width:100%; height:150px; padding:0; border:0; background:transparent; border-radius:0; }
+.goals .gt th.rot span { position:absolute; left:50%; bottom:6px; transform-origin:0 100%; transform:rotate(-55deg); white-space:nowrap; font-size:12px; text-align:left; max-width:140px; overflow:hidden; text-overflow:ellipsis; }
+.goals .gt th.rot.on span { font-weight:700; color:var(--accent); }
+.goals .gt .gt-date { position:sticky; left:0; z-index:4; background:var(--panel); min-width:64px; padding:0 8px; white-space:nowrap; font-size:12px; text-align:left; }
+.goals .gt tbody tr.now td { background:var(--today); }
+.goals .gt tbody tr.now td.gt-date { background:var(--today); font-weight:700; }
+.goals .gt tbody tr.wknd td.gt-date span { color:var(--dim); }
+.goals .gt tbody tr.later .gc { opacity:.55; }
+.goals .gt td { height:28px; min-width:30px; text-align:center; }
+.goals .gt .gc { display:flex; align-items:center; justify-content:center; width:100%; height:28px; padding:0; border:0; border-radius:0; background:transparent; font-size:13px; }
+.goals .gt .gc-in { width:100%; height:28px; padding:0 2px; border:0; border-radius:0; text-align:center; background:transparent; font-size:13px; }
+.goals .gt .gc-in:focus { background:var(--input); outline:2px solid var(--accent); }
+.goals .gt .gc.yn.yes { background:#1f9d55; color:#fff; }
+.goals .gt .gc.yn.no { background:#c0392b; color:#fff; }
+.goals .gt .gc.yn.neu { background:#7c3aed; color:#fff; }
+.goals .gt .gc.yn.yes.flip { background:#c0392b; }
+.goals .gt .gc.yn.no.flip { background:#1f9d55; }
+.goals .gt .gc.tx.has { color:var(--accent); }
+.goals .gt-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; padding:6px 10px; background:var(--hi); border-radius:var(--radius); }
+.goals .goals-add select { width:auto; }
+
+.goals .g-archived { margin-top:12px; }
+.goals .g-archived summary { cursor:pointer; color:var(--dim); }
+.goals .g-archived ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
+.goals .g-archived li { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+.goals .g-archived li > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.goals .g-archived .danger { color:#e2604f; }
+
+.goals .g-tints { display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.goals .g-tint { width:22px; height:22px; min-width:22px; padding:0; border-radius:50%; border:2px solid transparent; }
+.goals .g-tint.none { background:transparent; border:1px solid var(--line); font-size:11px; line-height:1; }
+.goals .g-tint.on { border-color:var(--text); }
+.goals .goal.tinted { background:color-mix(in srgb, var(--tint) 16%, var(--panel)); border-left:4px solid var(--tint); }
+.goals .gt th.rot.tinted { background:color-mix(in srgb, var(--tint) 30%, var(--panel)); box-shadow:inset 0 -3px 0 var(--tint); }
+.goals .gt td.tinted { background:color-mix(in srgb, var(--tint) 10%, transparent); }
+
+.goals .g-targets { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+.goals .g-target { padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+.goals .g-bar { position:relative; height:10px; margin:8px 0 6px; background:var(--grid-line); border-radius:5px; }
+.goals .g-bar i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; background:#5cb85c; }
+.goals .g-target.behind .g-bar i { background:#e8964a; }
+.goals .g-bar u { position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--text); text-decoration:none; }
+.goals .g-target.behind .g-due { color:#e8964a; }
+
+.goals .g-split { display:flex; gap:14px; align-items:flex-start; }
+.goals .g-left { flex:1 1 auto; min-width:0; }
+.goals .g-side { flex:0 0 270px; max-height:calc(100dvh - 160px); overflow:auto; }
+.goals .g-side h3 { margin-top:0; }
+.goals .g-side .g-targets { grid-template-columns:1fr; }
+@media (max-width: 800px) { .goals .g-split { flex-direction:column; } .goals .g-side { flex:none; max-height:none; width:100%; } }
+/* the blank corner above the dates: pinned top-left and opaque, so dates scrolling up slide under it, not beside the headers */
+.goals .gt thead th.gt-date { top:0; left:0; z-index:30; background:var(--panel); }
+.goals .g-target.tinted { background:color-mix(in srgb, var(--tint) 16%, var(--panel)); border-left:4px solid var(--tint); }
+.goals .g-target .g-top { display:flex; align-items:center; gap:8px; }
+.goals .g-target .g-name { flex:1; }

@@ -7,6 +7,19 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-30 22:51 — Dawn 1.10
+
+- Changed: the Goals sample preview now uses made-up, generic goals (fitness, languages, cooking, trips…) instead of anything from a real list.
+- Changed: the app no longer ships any pre-filled checklists, and the starter columns are generic; the Goals page starts empty.
+- Added: real **Targets** on the Goals page (right of the table). ＋ Add a target, pick a Yes/No column (counts yes days) or a number column (adds it up), a start and end date and a target number; the card shows a progress bar, an even-pace marker and whether you're ahead or behind. They can be tinted, and they sync and back up with your checklists.
+- Fixed: in the Goals table the dates no longer show up beside the column names when you scroll down; the corner above the dates stays put and solid.
+- Fixed: Goals table column names were cut off (each header covered its neighbor's name) and the longest ran off the top; headers are taller and names no longer get clipped. The example Targets now sit in a scrollable column to the right of the table (below it on a narrow screen) so you can see both.
+- Added: the Goals sample preview now shows example **Targets** (a column measured between a start and end date, with a progress bar and ahead/behind pace), just to look at; nothing is saved.
+- Added: Goals checklists and table columns can be **tinted** a color (7 to pick from) so you can sort goals by type.
+- Added: Goals checklists can be **archived** (✎ → Archive). They move out of the list into a collapsed "Archived" section that shows the date you archived them, so at the end of the year you can tidy last year's lists away without renaming anything; Restore brings one back.
+- Fixed: the Goals tab no longer crashes ("Something went wrong") if goals were saved by the earlier preview version of it; old counts, numbers and habits are dropped, and checklists are kept.
+- Added: a **Goals** tab. Checklists for your goals (tick items off, add a date for a countdown, tint, archive), a day-by-day table below (dates down the left, one narrow column per goal with its name written at an angle) made of Yes/No, number or text columns that live on the Goals page, and Targets on the right. It starts empty (nothing pre-filled), "Add some starter columns" adds a few generic ones, and "Preview with sample data" shows pretend progress without touching your real data. Checklists and targets sync between devices and are in the backup file.
+
 ## Packed 2026-12-14 17:38 — Dawn 1.9
 
 Subject: Sheets-style Ctrl+arrows, dot-free categories, sign-in reminder, Backfill fills ahead

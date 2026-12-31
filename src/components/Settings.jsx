@@ -88,7 +88,7 @@ function StylePreview({ style }) {
 // **bold** and `code` inside a changelog line
 const inlineMd = t => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) => (p.startsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : p.startsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p))
 
-export default function Settings({ signinWarn, setSigninWarn, shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
+export default function Settings({ goals, signinWarn, setSigninWarn, shiftNote, setShiftNote, initialPane, emailAuth, cloud, onSignIn, onSignOut, onResync, log, onRevert, onClearLog, catKb, setCatKb, reflections, startDate, setStartDate, fields, setFields, notes, theme, setTheme, yearSetting, setYearSetting, dayStyle, setDayStyle, genres, setGenres, onRenumber, days, importDays, replaceAll }) {
   const fileRef = useRef()
   const [pane, setPane] = useState(initialPane || 'general')
   const entries = [...log].reverse()
@@ -156,7 +156,7 @@ export default function Settings({ signinWarn, setSigninWarn, shiftNote, setShif
     if (!f) return
     const text = await f.text()
     try {
-      if (f.name.endsWith('.json')) { const o = importJSON(text); if (confirm('Replace ALL data with this backup?')) replaceAll(o.genres, o.days, o.notes, o.fields, o.reflections) }
+      if (f.name.endsWith('.json')) { const o = importJSON(text); if (confirm('Replace ALL data with this backup?')) replaceAll(o.genres, o.days, o.notes, o.fields, o.reflections, o.goals) }
       else {
         let res = fromCSV(text, fields)
         if (res.unmatched.length && confirm(`These columns aren’t fields yet: ${res.unmatched.map(u => `${u.name} (${u.type})`).join(', ')}.\n\nAdd them as new fields?`)) {
@@ -268,7 +268,7 @@ export default function Settings({ signinWarn, setSigninWarn, shiftNote, setShif
         <h2>Data</h2>
         <div className="btn-row">
           <button onClick={() => download('time-tracker.csv', toCSV(days, fields), 'text/csv')}>Export CSV</button>
-          <button onClick={() => download('time-tracker-backup.json', exportJSON(genres, days, notes, fields, reflections), 'application/json')}>Backup JSON</button>
+          <button onClick={() => download('time-tracker-backup.json', exportJSON(genres, days, notes, fields, reflections, goals), 'application/json')}>Backup JSON</button>
           <button onClick={() => fileRef.current.click()}>Import CSV / JSON</button>
           <input ref={fileRef} type="file" accept=".csv,.json" hidden onChange={onFile} />
         </div>
