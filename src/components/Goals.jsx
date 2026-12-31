@@ -5,6 +5,23 @@ import { dateRange, dayName, today } from '../utils/time.js'
 import { newFieldId, nextYesNo, yesNoOpts } from '../utils/cells.js'
 import { gradientStyle, textFillStyle } from '../utils/gradient.js'
 
+function Order({ onMove, canBack, canFwd, back = '↑', fwd = '↓', backLabel = 'Move up', fwdLabel = 'Move down' }) {
+  return (
+    <span className="g-order">
+      <button type="button" disabled={!canBack} aria-label={backLabel} title={backLabel} onClick={() => onMove(-1)}>{back}</button>
+      <button type="button" disabled={!canFwd} aria-label={fwdLabel} title={fwdLabel} onClick={() => onMove(1)}>{fwd}</button>
+    </span>
+  )
+}
+// swap two items of a list (found by id) with their neighbor `dir` places away among `visible` (the ones you can see); the rest stay put
+function moveAmong(all, visible, id, dir) {
+  const i = visible.findIndex(x => x.id === id), j = i + dir
+  if (i < 0 || j < 0 || j >= visible.length) return all
+  const a = all.findIndex(x => x.id === id), b = all.findIndex(x => x.id === visible[j].id)
+  const out = all.slice(); [out[a], out[b]] = [out[b], out[a]]
+  return out
+}
+
 function Tints({ value, onPick }) {
   return (
     <span className="g-tints" role="group" aria-label="Tint">
@@ -36,7 +53,7 @@ function Checklist({ g, ro, asOf, onChange, onEdit }) {
   )
 }
 
-function Edit({ g, upd, del, close, archive }) {
+function Edit({ g, upd, del, close, archive, move, canUp, canDown }) {
   const [txt, setTxt] = useState(() => g.items.map(i => i.text).join('\n'))
   const setItems = t => {
     setTxt(t)
@@ -51,6 +68,7 @@ function Edit({ g, upd, del, close, archive }) {
       <div className="gf"><span>Tint</span><Tints value={g.tint} onPick={t => upd({ tint: t })} /></div>
       <div className="g-editor-btns">
         <button onClick={close}>Done</button>
+        <Order onMove={move} canBack={canUp} canFwd={canDown} />
         <button onClick={archive} title="Hide it from the list and keep it under Archived">Archive</button>
         <button className="danger" onClick={() => { if (confirm(`Delete “${g.name}”?`)) del() }}>Delete</button>
       </div>
@@ -71,7 +89,7 @@ function TargetCard({ t, p, ro, onEdit }) {
   )
 }
 
-function TargetEdit({ t, fields, upd, del, close }) {
+function TargetEdit({ t, fields, upd, del, close, move, canUp, canDown }) {
   const pick = fields.filter(f => f.type !== 'text' && f.id !== 'notes')
   return (
     <div className="g-editor">
@@ -88,6 +106,7 @@ function TargetEdit({ t, fields, upd, del, close }) {
       <div className="gf"><span>Tint</span><Tints value={t.tint} onPick={c => upd({ tint: c })} /></div>
       <div className="g-editor-btns">
         <button onClick={close}>Done</button>
+        <Order onMove={move} canBack={canUp} canFwd={canDown} />
         <button className="danger" onClick={() => { if (confirm(`Delete the target “${t.name}”?`)) del() }}>Delete</button>
       </div>
     </div>
@@ -102,7 +121,22 @@ function CellInput({ value, onCommit, style, label }) {
   return <input className="gc-in" style={style} inputMode="decimal" value={v} aria-label={label} onChange={e => setV(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') e.target.blur() }} />
 }
 
+// ---- an expanded text cell: wide, wraps, and you can edit it right there --------------------------------------
+function NoteBox({ value, onCommit, label, style, ro }) {
+  const [v, setV] = useState(value)
+  useEffect(() => setV(value), [value])
+  if (ro) return <div className="gc-note" style={style}>{value}</div>
+  return <textarea className="gc-note" style={style} aria-label={label} rows={Math.min(8, Math.max(1, v.split('\n').length + Math.floor(v.length / 34)))} value={v}
+    onChange={e => setV(e.target.value)} onBlur={() => { if (v !== value) onCommit(v.trim()) }} />
+}
+
 function GoalTable({ cols, days, setField, ro, asOf, ym, setYm, sel, setSel }) {
+  const [open, setOpen] = useState([])                      // text columns shown wide
+  const isOpen = f => f.type === 'text' && open.includes(f.id)
+  const clickHeader = f => {
+    if (f.type === 'text') { const on = !open.includes(f.id); setOpen(on ? [...open, f.id] : open.filter(x => x !== f.id)); setSel(on ? f.id : sel === f.id ? null : sel) }
+    else setSel(sel === f.id ? null : f.id)
+  }
   const dates = useMemo(() => dateRange(`${ym[0]}-${String(ym[1] + 1).padStart(2, '0')}-01`, new Date(ym[0], ym[1] + 1, 0).toLocaleDateString('sv-SE')), [ym])
   const monthName = new Date(ym[0], ym[1], 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   const step = n => setYm(([y, m]) => { const d = new Date(y, m + n, 1); return [d.getFullYear(), d.getMonth()] })
@@ -115,6 +149,7 @@ function GoalTable({ cols, days, setField, ro, asOf, ym, setYm, sel, setSel }) {
     }
     if (f.type === 'text') {
       const st = textFillStyle(f, v, d, asOf)
+      if (isOpen(f)) return <NoteBox value={String(v)} label={label} style={st} ro={ro} onCommit={t => setField(d, f.id, t)} />
       return <button className={'gc tx' + (v ? ' has' : '')} style={st} aria-label={label} title={v || ''} disabled={ro} onClick={() => { const t = prompt(f.name + ' — ' + d, v); if (t !== null) setField(d, f.id, t) }}>{v ? '●' : ''}</button>
     }
     return ro ? <span className="gc num" style={gradientStyle(f, v)}>{v}</span> : <CellInput value={v} label={label} style={gradientStyle(f, v)} onCommit={nv => setField(d, f.id, nv.trim())} />
@@ -132,8 +167,8 @@ function GoalTable({ cols, days, setField, ro, asOf, ym, setYm, sel, setSel }) {
             <tr>
               <th className="gt-date" />
               {cols.map((f, ci) => (
-                <th key={f.id} className={'rot' + (sel === f.id ? ' on' : '') + (f.tint ? ' tinted' : '')} data-tint={f.tint || undefined} style={{ zIndex: 20 - Math.min(ci, 15), ...(f.tint ? { '--tint': tintColor(f.tint) } : {}) }}>
-                  <button onClick={() => setSel(sel === f.id ? null : f.id)} title={f.name}><span>{f.name}</span></button>
+                <th key={f.id} className={'rot' + (sel === f.id ? ' on' : '') + (isOpen(f) ? ' wide' : '') + (f.tint ? ' tinted' : '')} data-tint={f.tint || undefined} style={{ zIndex: 20 - Math.min(ci, 15), ...(f.tint ? { '--tint': tintColor(f.tint) } : {}) }}>
+                  <button onClick={() => clickHeader(f)} title={f.type === 'text' ? `${f.name} — click to ${isOpen(f) ? 'shrink' : 'expand'}` : f.name} aria-expanded={f.type === 'text' ? isOpen(f) : undefined}><span>{f.name}</span></button>
                 </th>
               ))}
             </tr>
@@ -142,7 +177,7 @@ function GoalTable({ cols, days, setField, ro, asOf, ym, setYm, sel, setSel }) {
             {dates.map(d => (
               <tr key={d} className={(d === asOf ? 'now ' : '') + (d > asOf ? 'later ' : '') + (['Sat', 'Sun'].includes(dayName(d).slice(0, 3)) ? 'wknd' : '')}>
                 <td className="gt-date"><span>{dayName(d).slice(0, 3)}</span> {+d.slice(8)}</td>
-                {cols.map(f => <td key={f.id} className={f.tint ? 'tinted' : undefined} style={f.tint ? { '--tint': tintColor(f.tint) } : undefined}>{cell(f, d)}</td>)}
+                {cols.map(f => <td key={f.id} className={(f.tint ? 'tinted' : '') + (isOpen(f) ? ' wide' : '') || undefined} style={f.tint ? { '--tint': tintColor(f.tint) } : undefined}>{cell(f, d)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -161,6 +196,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
   const data = useMemo(() => (sample ? sampleData() : { goals, days, fields }), [sample, goals, days, fields])
   const lists = data.goals.filter(g => !isTarget(g))
   const archived = lists.filter(g => g.archived)
+  const shown = lists.filter(g => !g.archived)
   const targets = sample ? data.targets : goals.filter(isTarget)
   const [editingT, setEditingT] = useState(null)
   const cols = data.fields.filter(f => f.where === 'goals')
@@ -195,7 +231,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
           {lists.filter(g => !g.archived).map(g => (
             <div key={g.id} className="g-wrap">
               <Checklist g={g} ro={ro} asOf={asOf} onChange={upd(g.id)} onEdit={() => setEditing(editing === g.id ? null : g.id)} />
-              {!ro && editing === g.id && <Edit g={g} upd={upd(g.id)} del={() => { setGoals(goals.filter(x => x.id !== g.id)); setEditing(null) }} close={() => setEditing(null)} archive={() => { upd(g.id)({ archived: today() }); setEditing(null) }} />}
+              {!ro && editing === g.id && <Edit g={g} move={d => setGoals(moveAmong(goals, shown, g.id, d))} canUp={shown.findIndex(x => x.id === g.id) > 0} canDown={shown.findIndex(x => x.id === g.id) < shown.length - 1} upd={upd(g.id)} del={() => { setGoals(goals.filter(x => x.id !== g.id)); setEditing(null) }} close={() => setEditing(null)} archive={() => { upd(g.id)({ archived: today() }); setEditing(null) }} />}
             </div>
           ))}
         </div>
@@ -235,7 +271,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
               {targets.map(t0 => { const ft = fields.find(f => f.id === t0.field)?.type; const t = sample ? t0 : { ...t0, mode: ft === 'yesno' ? 'count' : 'sum', unit: ft === 'yesno' ? 'days' : '' }; return (
                 <div key={t.id} className="g-wrap">
                   <TargetCard t={t} p={targetProgress(t, data.days, asOf)} ro={ro} onEdit={() => setEditingT(editingT === t0.id ? null : t0.id)} />
-                  {!ro && editingT === t0.id && <TargetEdit t={t0} fields={fields} upd={patch => setGoals(goals.map(g => (g.id === t0.id ? { ...g, ...patch } : g)))} del={() => { setGoals(goals.filter(g => g.id !== t0.id)); setEditingT(null) }} close={() => setEditingT(null)} />}
+                  {!ro && editingT === t0.id && <TargetEdit t={t0} move={d => setGoals(moveAmong(goals, targets, t0.id, d))} canUp={targets.findIndex(x => x.id === t0.id) > 0} canDown={targets.findIndex(x => x.id === t0.id) < targets.length - 1} fields={fields} upd={patch => setGoals(goals.map(g => (g.id === t0.id ? { ...g, ...patch } : g)))} del={() => { setGoals(goals.filter(g => g.id !== t0.id)); setEditingT(null) }} close={() => setEditingT(null)} />}
                 </div>
               ) })}
             </div>
@@ -255,6 +291,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
           <div className="gt-actions" role="group" aria-label={`Column ${selField.name}`}>
             <b>{selField.name}</b>
             <button onClick={() => { const n = prompt('Rename the column', selField.name); if (n && n.trim()) patchField(selField.id, { name: n.trim() }) }}>Rename</button>
+            <Order onMove={d => setFields(moveAmong(fields, cols, selField.id, d))} canBack={cols.findIndex(f => f.id === selField.id) > 0} canFwd={cols.findIndex(f => f.id === selField.id) < cols.length - 1} back="◀" fwd="▶" backLabel="Move column left" fwdLabel="Move column right" />
             <button onClick={() => { patchField(selField.id, { where: undefined }); setSel(null) }}>Move back to the time grid</button>
             <Tints value={selField.tint} onPick={t => patchField(selField.id, { tint: t || undefined })} />
           </div>

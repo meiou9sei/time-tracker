@@ -95,3 +95,13 @@
 .goals .g-target.tinted { background:color-mix(in srgb, var(--tint) 16%, var(--panel)); border-left:4px solid var(--tint); }
 .goals .g-target .g-top { display:flex; align-items:center; gap:8px; }
 .goals .g-target .g-name { flex:1; }
+
+/* a text column opened wide: click its header to open/close; any number of columns can be open */
+.goals .gt th.rot.wide { min-width:260px; width:260px; }
+.goals .gt th.rot.wide span { transform:none; left:8px; bottom:6px; max-width:240px; font-weight:700; }
+.goals .gt td.wide { min-width:260px; width:260px; vertical-align:top; }
+.goals .gt .gc-note { display:block; width:100%; min-height:24px; margin:0; padding:3px 6px; border:0; border-radius:0; background:transparent; color:var(--text); font:inherit; font-size:12px; line-height:1.3; resize:none; white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; }
+.goals .gt textarea.gc-note:focus { outline:2px solid var(--accent); background:var(--input); }
+
+.goals .g-order { display:inline-flex; gap:4px; }
+.goals .g-order button { padding:4px 9px; }

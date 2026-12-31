@@ -1,6 +1,25 @@
 [
  {
   "major": 1,
+  "minor": 12,
+  "name": "Dawn",
+  "version": "1.12",
+  "date": "2026-12-31",
+  "label": "",
+  "subject": "",
+  "items": [
+   {
+    "kind": "Added",
+    "text": "reorder on the Goals page. A checklist's ✎ editor and a target's editor have ↑ ↓ buttons, and a selected table column has ◀ ▶ to move it left or right."
+   },
+   {
+    "kind": "Added",
+    "text": "text columns on the Goals page can be **opened wide**: click a text column's name to widen that one column right in the table so you can read (and edit) the notes in place, click it again to shrink it. Any number of columns can be open at once."
+   }
+  ]
+ },
+ {
+  "major": 1,
   "minor": 11,
   "name": "Dawn",
   "version": "1.11",

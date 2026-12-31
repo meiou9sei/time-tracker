@@ -7,6 +7,11 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-31 01:19 — Dawn 1.12
+
+- Added: reorder on the Goals page. A checklist's ✎ editor and a target's editor have ↑ ↓ buttons, and a selected table column has ◀ ▶ to move it left or right.
+- Added: text columns on the Goals page can be **opened wide**: click a text column's name to widen that one column right in the table so you can read (and edit) the notes in place, click it again to shrink it. Any number of columns can be open at once.
+
 ## Packed 2026-12-30 23:33 — Dawn 1.11
 
 - Added: Yes/No cells take **x** for No, **o** for Yes and **-** for neutral (purple), on top of y / n / m / 1 / 0 / 2 (the - is ignored on a field whose neutral option is off).
