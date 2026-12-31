@@ -80,11 +80,20 @@ try {
   ok('the Goals-page fields are NOT columns in the time grid any more', (await (async () => { await click(btn('▦ Grid')); return !host.textContent.includes('Read before bed') && !host.querySelector('.grid-view th[title="Exercised"]') })()))
   await click(btn('🎯 Goals'))
   await click(host.querySelector('.gt th.rot button'))
-  ok('tapping a column name selects it and shows Rename (and no way to move it)', !!host.querySelector('.gt-actions') && !/Move back/.test(host.querySelector('.gt-actions').textContent))
+  ok('tapping a column name selects it and shows Rename / Move back', !!host.querySelector('.gt-actions') && /Move back to the time grid/.test(host.querySelector('.gt-actions').textContent))
   answers.push('Exercised today')
   await click(btn('Rename'))
   ok('Rename works', savedFields().find(f => f.id === tik.id).name === 'Exercised today')
-  ok('there is no "move a time-grid field here" list any more', !host.querySelector('select[aria-label="Move a field here"]'))
+  // moving fields between the time grid and this page, both ways
+  const nCols = () => host.querySelectorAll('.gt th.rot').length
+  const n0 = nCols()
+  await click(btn('Move back to the time grid'))
+  ok('Move back puts the field on the time grid (out of this table)', savedFields().find(f => f.id === tik.id).where === undefined && nCols() === n0 - 1)
+  const mv = host.querySelector('select[aria-label="Move a field here"]')
+  ok('the "move a time-grid field here" list offers grid fields (not Notes)', mv && [...mv.options].some(o => o.textContent === 'Exercised today') && ![...mv.options].some(o => o.textContent === 'Notes'))
+  await act(async () => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(mv), 'value').set.call(mv, tik.id); mv.dispatchEvent(new w.Event('change', { bubbles: true })) })
+  ok('…and moving one in works', savedFields().find(f => f.id === tik.id).where === 'goals' && nCols() === n0)
+  await click(host.querySelector('.gt th.rot button'))
   // tinting
   await click(host.querySelector('.gt-actions [aria-label="Tint Green"]'))
   ok('a column can be tinted (header and cells)', savedFields().find(f => f.id === tik.id).tint === 'green' && !!host.querySelector('.gt th.rot.tinted') && !!host.querySelector('.gt td.tinted'))
@@ -111,7 +120,9 @@ try {
   ok('＋ Yes/No column adds a new field here', savedFields().some(f => f.name === 'Gym' && f.type === 'yesno' && f.where === 'goals'))
 
   await click(btn('⚙ Settings')); await click(btn('Day fields'))
-  ok('Settings has no "where this field lives" switch either', !host.querySelector('select[aria-label="where this field lives"]'))
+  const where = host.querySelector('select[aria-label="where this field lives"]')
+  ok('Settings → Day fields has a "where this field lives" switch (Time grid / Goals page)', !!where && [...where.options].map(o => o.textContent).join() === 'Time grid,Goals page')
+  ok('Notes can not be moved off the time grid', [...host.querySelectorAll('.field-edit')].find(r => r.querySelector('input').value === 'Notes').querySelector('select[aria-label="where this field lives"]').disabled)
 
   // the preview
   await click(btn('🎯 Goals'))

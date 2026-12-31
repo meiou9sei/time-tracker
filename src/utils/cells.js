@@ -48,9 +48,9 @@ export const yesNoOpts = f => ({ neutral: f?.neutral !== false, flip: !!f?.flip 
 export const nextYesNo = (v, f) => (v === '' ? 'y' : v === 'y' ? 'n' : v === 'n' && yesNoOpts(f).neutral ? 'm' : '')
 export const yesNoGlyph = v => (v === 'y' ? '✓' : v === 'n' ? '✗' : v === 'm' ? '–' : '')
 export const yesNoWord = v => (v === 'y' ? 'Yes' : v === 'n' ? 'No' : v === 'm' ? 'Neutral' : '')
-const YES = ['y', 'yes', 'true', '1', '✓']
-const NO = ['n', 'no', 'false', '0', '✗']
-const NEUTRAL = ['m', 'maybe', 'neutral', '2', '~', '–']
+const YES = ['y', 'yes', 'true', '1', '✓', 'o']
+const NO = ['n', 'no', 'false', '0', '✗', 'x']
+const NEUTRAL = ['m', 'maybe', 'neutral', '2', '~', '–', '-']
 
 // Coerce typed/pasted text to what the field accepts. Returns the value to store,
 // or null if it doesn't fit (so the cell is left alone).

@@ -7,6 +7,14 @@ Newest first. Put a line `Subject: …` under Unreleased to choose the commit's 
 
 (nothing yet)
 
+## Packed 2026-12-30 23:33 — Dawn 1.11
+
+- Added: Yes/No cells take **x** for No, **o** for Yes and **-** for neutral (purple), on top of y / n / m / 1 / 0 / 2 (the - is ignored on a field whose neutral option is off).
+- Added: clicking away from a cell note you've typed in now **asks** whether to save it (OK) or discard the changes (Cancel); an unchanged note just closes. Esc and the Cancel button still discard right away.
+- Changed: if you scroll away from the cell you're typing in, it no longer snaps back when you type again; the editor **floats** on screen (with the day and column named above it) until you scroll back. The category list floats near the top too.
+- Added: **Backfill** has a 💬 Note button for the slot at the fill point (shows the note once it has one), the same note as a Grid cell note.
+- Added: fields can move between the time grid and the Goals page again, both ways: a "move a time-grid field here…" list under the table, "Move back to the time grid" on a selected column, and a Time grid / Goals page switch in Settings → Day fields.
+
 ## Packed 2026-12-30 22:51 — Dawn 1.10
 
 - Changed: the Goals sample preview now uses made-up, generic goals (fitness, languages, cooking, trips…) instead of anything from a real list.

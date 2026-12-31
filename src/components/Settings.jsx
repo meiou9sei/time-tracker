@@ -284,6 +284,11 @@ export default function Settings({ goals, signinWarn, setSigninWarn, shiftNote, 
             <select value={f.type} disabled={f.id === 'notes'} title={f.id === 'notes' ? 'Notes is built in, so it stays a Text field' : undefined} onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, type: e.target.value } : x)))} aria-label="field type">
               {FIELD_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
+            <select value={f.where === 'goals' ? 'goals' : 'grid'} disabled={f.id === 'notes'} aria-label="where this field lives" title={f.id === 'notes' ? 'Notes stays on the time grid' : 'Where this field shows up: as a column at the end of the time grid, or in the Goals page table'}
+              onChange={e => setFields(fields.map(x => (x.id === f.id ? { ...x, where: e.target.value === 'goals' ? 'goals' : undefined } : x)))}>
+              <option value="grid">Time grid</option>
+              <option value="goals">Goals page</option>
+            </select>
             <button disabled={i === 0} onClick={() => moveField(i, -1)} aria-label="move up">↑</button>
             <button disabled={i === fields.length - 1} onClick={() => moveField(i, 1)} aria-label="move down">↓</button>
             <button onClick={() => delField(f)} aria-label="delete field" disabled={f.id === 'notes'} title={f.id === 'notes' ? 'Notes is built in and can’t be removed (you can rename or move it)' : undefined}>🗑</button>

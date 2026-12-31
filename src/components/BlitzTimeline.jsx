@@ -3,6 +3,7 @@ import { SLOTS, slotLabel, currentSlot, today, addDays, shortDate } from '../uti
 import CategoryPicker from './CategoryPicker.jsx'
 import DayFields from './DayFields.jsx'
 import DayStrip from './DayStrip.jsx'
+import NotePopover from './NotePopover.jsx'
 import { useWidth } from '../utils/chart.js'
 import { emptyDay } from '../utils/storage.js'
 import { resolveTyped } from '../utils/categories.js'
@@ -13,11 +14,12 @@ const MULTS = [1, 2, 3, 4, 6]
 // Backfill: the fill point starts at your first unfilled slot (or right now, when you're caught up). Pick a category and it fills
 // the next N slots, then advances. The ‹ › arrows (or tapping any cell of the day strip) move the fill point anywhere from a week
 // ago to the end of today, including slots that are already filled, so you can fix things or fill ahead.
-export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, setField, startDate }) {
+export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, setField, applyCells, startDate }) {
   const [mult, setMult] = useState(1)
   const [cursor, setCursor] = useState(null)   // { date, idx } the fill point you moved to; null = follow the first unfilled slot
   const [typed, setTyped] = useState('')     // desktop quick fill: digits you've typed, committed with Enter
   const [stripRef, stripW] = useWidth()
+  const [note, setNote] = useState(null)   // the cell-note editor { date, idx, anchor } for the slot at the fill point
 
   // every half-hour of the last week up to the end of today, oldest first. The ones that haven't finished yet (the one you're in, and
   // later today) are flagged `future`: you can fill them, but they never count as "unfilled".
@@ -93,6 +95,9 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
   const pickSet = new Set(seq.filter(s => s.date === stripDate).map(s => s.idx))      // any slot of that day (even later today) can be tapped
   const nowIdx = stripDate === today() ? Math.min(SLOTS - 1, currentSlot()) : null
 
+  const noteSlot = run[0]                                // notes go on the first slot of the next fill
+  const noteText = noteSlot ? days[noteSlot.date]?._c?.[noteSlot.idx] || '' : ''
+  const saveNote = text => { if (note) applyCells([{ date: note.date, col: '#' + note.idx, value: text.trim() }]); setNote(null) }
   const prevId = (pos > 0 ? seq[pos - 1].id : '') || lastFilled?.id
   let lastDate = ''
   return (
@@ -127,6 +132,12 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
       {pending.length === 0 && <div className="done">✓ all caught up — nothing unfilled since your last entry. The fill point is on right now (you can fill ahead too); use ‹ › to move it, or fix earlier slots.</div>}
 
       <div className="blitz-actions">
+        {noteSlot && (
+          <button className={'note-btn' + (noteText ? ' has' : '')} title="Add a note to this slot (like a cell note in the Grid)"
+            onClick={e => { const b = e.currentTarget.getBoundingClientRect(); setNote({ date: noteSlot.date, idx: noteSlot.idx, anchor: { left: b.left, top: b.top, bottom: b.bottom } }) }}>
+            💬 {noteText ? 'Edit note' : 'Note'} <small>for {slotLabel(noteSlot.idx)}</small>{noteText && <span className="note-prev">{noteText}</span>}
+          </button>
+        )}
         {prevId && run.length > 0 && (
           <button className="same" style={{ background: lookup[prevId]?.color, color: lookup[prevId]?.fg }} onClick={() => apply(prevId)}>
             ↻ same as before ({prevId})
@@ -153,6 +164,9 @@ export default function BlitzTimeline({ genres, lookup, days, fields, setSlots, 
           </div>
         </details>
       )}
+
+ {note && <NotePopover title={`${shortDate(note.date)} · ${slotLabel(note.idx)}`} subtitle={lookup[days[note.date]?.slots[note.idx]]?.name || ''}
+        initial={days[note.date]?._c?.[note.idx] || ''} anchor={note.anchor} onSave={saveNote} onClose={() => setNote(null)} />}
 
       <div className="fab-nav" role="group" aria-label="Move the fill point">
         <button onClick={() => move(-1)} disabled={!(seq.length > 0 && pos > 0)} aria-label="Move the fill point back one slot">‹</button>

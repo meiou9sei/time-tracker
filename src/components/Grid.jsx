@@ -8,6 +8,7 @@ import { jumpTarget } from '../utils/jump.js'
 import { gradientStyle, textFillStyle } from '../utils/gradient.js'
 import CategoryDropdown from './CategoryDropdown.jsx'
 import NotePopover from './NotePopover.jsx'
+import { outOfView } from '../utils/view.js'
 import { exportMonth } from '../utils/image.js'
 import { monthKey } from '../utils/reflect.js'
 
@@ -63,6 +64,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
   const hoverTd = useRef(null)
   const hoverTimer = useRef()
   const [dd, setDd] = useState(null)                  // category dropdown { q, anchor }
+  const [floating, setFloating] = useState(false)    // the cell you're typing in is scrolled out of sight: show its editor floating on screen
   const [edit, setEdit] = useState(null)              // inline editor for field cells { value }
   const [fillTo, setFillTo] = useState(null)
   const [selectMode, setSelectMode] = useState(false) // touch: drag selects instead of scrolling
@@ -120,6 +122,20 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     v?.addEventListener('resize', reveal)
     return () => { timers.forEach(clearTimeout); v?.removeEventListener('resize', reveal) }
   }, [dd, edit != null, sel.fr, sel.fc])
+
+  // Typing in a cell you've scrolled away from doesn't scroll back to it: the editor floats on screen instead (not on phones, which
+  // keep the cell visible above the keyboard instead).
+  useEffect(() => {
+    if (!edit) { setFloating(false); return }
+    const check = () => {
+      const el = cellEl(sel.fr, sel.fc), bx = box.current
+      if (!el || !bx || window.matchMedia?.('(max-width: 700px)').matches) return setFloating(false)
+      setFloating(outOfView(el.getBoundingClientRect(), bx.getBoundingClientRect(), window.innerHeight, window.innerWidth))
+    }
+    check()
+    window.addEventListener('scroll', check, true); window.addEventListener('resize', check)
+    return () => { window.removeEventListener('scroll', check, true); window.removeEventListener('resize', check) }
+  }, [edit != null, sel.fr, sel.fc])   // eslint-disable-line
 
   useEffect(() => { clearJump?.() }, [])   // eslint-disable-line
   useEffect(() => {
@@ -179,9 +195,9 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
     if (!f) return openDd(key)
     if (f.type === 'yesno') {
       const k = key.toLowerCase()
-      if ('y1'.includes(k)) { setYesNo('y'); if (single) moveTo(sel.fr + 1, sel.fc) }
-      else if ('m2'.includes(k) && yesNoOpts(f).neutral) { setYesNo('m'); if (single) moveTo(sel.fr + 1, sel.fc) }
-      else if ('n0'.includes(k)) { setYesNo('n'); if (single) moveTo(sel.fr + 1, sel.fc) }
+      if (['y', '1', 'o'].includes(k)) { setYesNo('y'); if (single) moveTo(sel.fr + 1, sel.fc) }            // y, 1 or o = yes
+      else if (['m', '2', '-'].includes(k) && yesNoOpts(f).neutral) { setYesNo('m'); if (single) moveTo(sel.fr + 1, sel.fc) }   // m, 2 or - = neutral (purple)
+      else if (['n', '0', 'x'].includes(k)) { setYesNo('n'); if (single) moveTo(sel.fr + 1, sel.fc) }          // n, 0 or x = no
       else if (k === ' ') cycleYesNo()
       return
     }
@@ -463,7 +479,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
                     return (
                       <td key={c} data-r={r} data-c={c} className={cls} style={cat ? { background: cat.color, color: cat.fg } : f ? (gradientStyle(f, v) || textFillStyle(f, v, date, nowIso)) : undefined}>
                         {editing
-                          ? <input autoFocus className="cell-input" value={edit.value} inputMode={f?.type === 'number' ? 'decimal' : undefined}
+                          ? <><input ref={el => { if (el && document.activeElement !== el) el.focus({ preventScroll: true }) }} className={'cell-input' + (floating ? ' floating' : '')} value={edit.value} inputMode={f?.type === 'number' ? 'decimal' : undefined}
                               onChange={e => setEdit({ value: e.target.value })}
                               onFocus={e => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
                               onBlur={() => endEdit(true, 0, 0)}
@@ -471,7 +487,7 @@ export default function Grid({ genres, lookup, days, applyCells, undo, redo, jum
                                 if (e.key === 'Enter') { e.preventDefault(); endEdit(true, 1, 0) }
                                 else if (e.key === 'Tab') { e.preventDefault(); endEdit(true, 0, e.shiftKey ? -1 : 1) }
                                 else if (e.key === 'Escape') { e.preventDefault(); endEdit(false, 0, 0) }
-                              }} />
+                              }} />{floating && <span className="cell-float-label">{noteTitle({ r, c })}</span>}</>
                           : shown}
                         {nt && <span className="cm-mark" />}
                         {r === nowR && c === nowC && <span className="now-fill" style={{ width: `${nowFrac * 100}%` }} />}

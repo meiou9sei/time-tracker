@@ -15,8 +15,14 @@ export default function NotePopover({ title, subtitle, initial, anchor, onSave, 
     if (e.key === 'Escape') { e.preventDefault(); onClose() }
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSave(text) }
   }
+  // Clicking away with unsaved changes asks first (OK = save, Cancel = discard); with no changes it just closes.
+  const clickAway = () => {
+    if (text.trim() === (initial || '').trim()) return onClose()
+    if (confirm('Save your changes to this note?\n\nOK = save it, Cancel = discard the changes.')) onSave(text)
+    else onClose()
+  }
   return (
-    <div className="dd-back" onPointerDown={onClose}>
+    <div className="dd-back" onPointerDown={clickAway}>
       <div className="dd note-pop" style={style} onPointerDown={e => e.stopPropagation()}>
         <div className="note-head"><b>{title}</b>{subtitle && <span>{subtitle}</span>}</div>
         <textarea ref={ta} rows={5} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKeyDown}

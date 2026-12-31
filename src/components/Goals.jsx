@@ -164,6 +164,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
   const targets = sample ? data.targets : goals.filter(isTarget)
   const [editingT, setEditingT] = useState(null)
   const cols = data.fields.filter(f => f.where === 'goals')
+  const movable = fields.filter(f => f.where !== 'goals' && f.id !== 'notes')
   const ro = sample
   const toggleSample = () => { const next = !sample; setSample(next); setEditing(null); setSel(null); const d = next ? SAMPLE_AS_OF : today(); setYm([+d.slice(0, 4), +d.slice(5, 7) - 1]) }
   const upd = id => patch => setGoals(goals.map(g => (g.id === id ? { ...g, ...patch } : g)))
@@ -254,6 +255,7 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
           <div className="gt-actions" role="group" aria-label={`Column ${selField.name}`}>
             <b>{selField.name}</b>
             <button onClick={() => { const n = prompt('Rename the column', selField.name); if (n && n.trim()) patchField(selField.id, { name: n.trim() }) }}>Rename</button>
+            <button onClick={() => { patchField(selField.id, { where: undefined }); setSel(null) }}>Move back to the time grid</button>
             <Tints value={selField.tint} onPick={t => patchField(selField.id, { tint: t || undefined })} />
           </div>
         )}
@@ -262,6 +264,12 @@ export default function Goals({ goals, setGoals, days, fields, setFields, setFie
             <button onClick={() => addCol('yesno')}>＋ Yes/No column</button>
             <button onClick={() => addCol('number')}>＋ Number column</button>
             <button onClick={() => addCol('text')}>＋ Text column</button>
+            {movable.length > 0 && (
+              <select value="" aria-label="Move a field here" onChange={e => { if (e.target.value) patchField(e.target.value, { where: 'goals' }) }}>
+                <option value="">move a time-grid field here…</option>
+                {movable.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            )}
             <button className="quiet" onClick={addStart}>Add some starter columns</button>
           </div>
         )}

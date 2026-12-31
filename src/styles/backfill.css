@@ -96,3 +96,22 @@
 .blitz .fab-nav button:disabled { opacity:.3; }
 .blitz .fab-time { min-width:56px; text-align:center; font-weight:700; font-size:14px; }
 .blitz { padding-bottom:190px; } }
+
+/* the slot note button and its editor (same look as the Grid's cell note) */
+.blitz .note-btn { width:100%; padding:10px 12px; margin-bottom:8px; text-align:left; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.blitz .note-btn.has { border-color:#f59e0b; }
+.blitz .note-btn small { color:var(--dim); }
+.blitz .note-prev { flex-basis:100%; color:var(--dim); font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:3.6em; overflow:hidden; }
+.blitz .dd-back { position:fixed; inset:0; z-index:60; }
+.blitz .dd { position:fixed; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--accent); border-radius:10px; box-shadow:0 8px 28px var(--shadow); overflow:hidden; }
+.blitz .note-pop { width:300px; padding:10px; gap:8px; }
+.blitz .note-head { display:flex; flex-direction:column; }
+.blitz .note-head span { color:var(--dim); font-size:12px; }
+.blitz .note-pop textarea { resize:vertical; }
+.blitz .note-actions { display:flex; gap:6px; align-items:center; }
+.blitz .note-actions .dim { flex:1; font-size:11px; text-align:right; }
+@media (max-width:700px) {
+.blitz .dd.note-pop { left:0 !important; right:0 !important; top:auto !important; bottom:0 !important; width:100% !important; max-height:70dvh; border-radius:14px 14px 0 0; }
+.blitz .note-pop textarea { font-size:16px; }
+.blitz .note-actions .dim { display:none; }
+.blitz .note-actions button:last-child { margin-left:auto; } }

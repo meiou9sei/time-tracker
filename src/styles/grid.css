@@ -113,3 +113,7 @@
 .grid-view .grid thead th.hl-active, .grid-view .grid td.sticky.hl-active { font-weight:700; }
 .grid-view .grid thead th.hl-active { box-shadow:inset 0 -2px 0 var(--accent); }
 .grid-view .grid td.sticky.hl-active.c0 { box-shadow:inset 3px 0 0 var(--accent); }
+
+/* the cell you're typing in is scrolled out of sight: its editor floats on screen instead of scrolling back to it */
+.grid-view .cell-input.floating { position:fixed; inset:auto; left:50%; top:76px; transform:translateX(-50%); width:min(340px, 92vw); height:38px; min-width:0; padding:0 10px; font-size:14px; border-radius:8px; box-shadow:0 8px 28px var(--shadow); z-index:70; }
+.grid-view .cell-float-label { position:fixed; left:50%; top:54px; transform:translateX(-50%); z-index:70; background:var(--panel); color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:2px 8px; font-size:12px; white-space:nowrap; }

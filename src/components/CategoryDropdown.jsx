@@ -41,7 +41,7 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
 
   useEffect(() => {
     const el = inputRef.current
-    el.focus()
+    el.focus({ preventScroll: true })
     el.setSelectionRange(el.value.length, el.value.length)
   }, [])
   useEffect(() => { setHi(0) }, [q])
@@ -68,9 +68,10 @@ export default function CategoryDropdown({ genres, lookup, initialQuery = '', an
   }
 
   const below = anchor.bottom + 300 < window.innerHeight
+  const offscreen = anchor.bottom < 0 || anchor.top > window.innerHeight          // the cell was scrolled away: float the list near the top
   const style = {
     left: Math.max(4, Math.min(anchor.left, window.innerWidth - 276)),
-    ...(below ? { top: anchor.bottom + 2 } : { bottom: window.innerHeight - anchor.top + 2 }),
+    ...(offscreen ? { top: 70 } : below ? { top: anchor.bottom + 2 } : { bottom: window.innerHeight - anchor.top + 2 }),
   }
 
   return (
